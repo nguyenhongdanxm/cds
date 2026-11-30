@@ -217,6 +217,7 @@ function nt_meal_history_append_from_change(array $context) {
             $changes = [];
             foreach ($studentIds as $sid) {
                 $student = $studentMap[$sid] ?? null;
+                if($student&&!empty($student['class_history']))$student=csdl_student_class_on($student,$date);
                 if (!$student || (string)($student['class_name'] ?? '') !== (string)$className) continue;
                 $old = $before[$date][$sid][$meal] ?? 'yes';
                 $new = $afterDay[$sid][$meal] ?? 'yes';

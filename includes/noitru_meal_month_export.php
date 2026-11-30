@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/student_class_history.php';
 require_once __DIR__ . '/form_profile.php';
 /**
  * Xuất sổ theo dõi bữa ăn theo tháng dạng XLSX thật, mỗi lớp một sheet.
@@ -46,6 +47,7 @@ function nt_xlsx_safe_sheet_name($name, array &$used) {
 
 /** Ngày chuyển trường/nghỉ học vẫn được tính; từ ngày kế tiếp ngừng tích ăn. */
 function nt_xlsx_student_can_count_on(array $student, string $date): bool {
+    if(!csdl_student_in_class_on($student,(string)($student['class_name']??''),$date))return false;
     $admissionDate = trim((string)($student['admission_date'] ?? ''));
     $departureDate = trim((string)($student['departure_date'] ?? ''));
     if ($admissionDate !== '' && $date < $admissionDate) return false;

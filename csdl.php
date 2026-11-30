@@ -52,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $currentClass=csdl_class_find((string)($currentStudent['class_id']??''));
             if(!$currentClass||!can_class((string)($currentClass['name']??''))){flash('Bạn không có quyền sửa học sinh ngoài lớp chủ nhiệm.','danger');header('Location: '.BASE_URL.'csdl.php?tab=students');exit;}
         }
+        if($currentStudent){$sourceClass=csdl_class_find((string)($currentStudent['class_id']??''));if(!$sourceClass||!can_class($sourceClass['name']??'')){http_response_code(403);exit('Không có quyền chuyển học sinh lớp nguồn.');}}
         $targetClass = csdl_class_find(trim($_POST['class_id'] ?? ''));
         if (!$targetClass || !can_class($targetClass['name'] ?? '')) {
             flash('Bạn không có quyền sửa học sinh ngoài lớp được giao.', 'danger');
@@ -183,10 +184,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'student_save') {
+        if(!hash_equals((string)($_SESSION['teacher_signature_csrf']??''),(string)($_POST['student_csrf']??''))){http_response_code(403);exit('Phiên sửa học sinh đã hết. Hãy tải lại trang.');}
         $studentId = trim($_POST['id'] ?? '');
         $currentStudent = $studentId !== '' ? csdl_student_find($studentId) : null;
         $studentActive = !empty($_POST['active']);
-        $savedStudentId=csdl_student_save([
+        try{$savedStudentId=csdl_student_save([
+            '_class_version'=>(string)($_POST['class_version']??''),
+            '_class_effective_date'=>(string)($_POST['class_effective_date']??''),
+            '_class_reason'=>(string)($_POST['class_reason']??''),
             'id' => $studentId,
             'name' => trim($_POST['name'] ?? ''),
             'code' => trim($_POST['code'] ?? ''),
@@ -211,6 +216,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'departure_type' => $studentActive ? '' : (string)($currentStudent['departure_type'] ?? ''),
             'departure_reason' => $studentActive ? '' : (string)($currentStudent['departure_reason'] ?? ''),
         ]);
+        }catch(RuntimeException $ex){flash($ex->getMessage(),'danger');header('Location: '.BASE_URL.'csdl.php?tab=students&edit='.rawurlencode($studentId));exit;}
         $photoMessage='';$photoType='success';
         if(!empty($_POST['remove_student_photo'])){csdl_student_photo_remove($savedStudentId);csdl_student_save(['id'=>$savedStudentId,'photo'=>'','photo_drive_id'=>'','photo_updated_at'=>date('c')]);$photoMessage=' Đã xóa ảnh thẻ.';}
         if(isset($_FILES['student_photo'])&&($_FILES['student_photo']['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE){$photoResult=csdl_student_photo_save_upload($savedStudentId,$_FILES['student_photo']);if(!empty($photoResult['ok'])&&!empty($photoResult['changed'])){csdl_student_save(['id'=>$savedStudentId,'photo'=>(string)$photoResult['path'],'photo_drive_id'=>(string)($photoResult['drive_file_id']??''),'photo_updated_at'=>date('c')]);$photoMessage=' Đã thay ảnh và đồng bộ sang MySQL, Google Drive.';}else{$photoMessage=' Thông tin đã lưu nhưng ảnh chưa thay đổi: '.($photoResult['message']??'lỗi không xác định');$photoType='warning';}}

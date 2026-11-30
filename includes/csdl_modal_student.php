@@ -10,7 +10,7 @@ if (!empty($editing['dob'])) {
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
       <form method="post" enctype="multipart/form-data" class="student-record-form <?=!empty($studentReadOnly)?'student-readonly-form':''?>">
-        <input type="hidden" name="action" value="student_save">
+        <input type="hidden" name="action" value="student_save"><input type="hidden" name="student_csrf" value="<?=e($_SESSION['teacher_signature_csrf'])?>"><input type="hidden" name="class_version" value="<?=e($editing?csdl_class_version($editing):'')?>">
         <input type="hidden" name="id" id="s_id" value="<?= e($editing['id'] ?? '') ?>">
         <div class="modal-header">
           <h5 class="modal-title" id="modalStudentTitle"><?= !empty($studentReadOnly) ? 'Thông tin học sinh' : ($editing ? 'Sửa học sinh' : 'Thêm học sinh') ?></h5>
@@ -44,6 +44,8 @@ if (!empty($editing['dob'])) {
                   <option value="<?= e($c['id']) ?>" <?= (($editing['class_id'] ?? '') === $c['id'])?'selected':'' ?>><?= e($c['name']) ?></option>
                 <?php endforeach; ?>
               </select></div>
+            <div class="col-12 border rounded p-3 bg-light"><strong>Chuyển lớp có ngày hiệu lực</strong><p class="small text-muted mb-2">Để chuyển lớp, chọn lớp đến ở ô Lớp, nhập ngày hiệu lực rồi bấm Lưu. Trước ngày đó thuộc lớp cũ; từ ngày đó thuộc lớp mới. Không xóa học sinh hoặc dữ liệu báo ăn.</p><div class="row g-2"><div class="col-md-4"><label class="form-label small">Ngày hiệu lực đổi lớp</label><input type="date" name="class_effective_date" class="form-control" value="<?=csdl_class_today()?>"></div><div class="col-md-8"><label class="form-label small">Lý do chuyển lớp</label><input name="class_reason" maxlength="500" class="form-control"></div></div>
+            <?php if(!empty($editing['class_history'])):?><details class="mt-2"><summary>Lịch sử / lịch chuyển lớp đã đặt</summary><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Hiệu lực</th><th>Từ lớp</th><th>Đến lớp</th><th>Lý do</th></tr></thead><tbody><?php foreach($editing['class_history']as$move):?><tr><td><?=e($move['effective_date'])?></td><td><?=e($move['from_name'])?></td><td><?=e($move['to_name'])?></td><td><?=e($move['reason'])?></td></tr><?php endforeach;?></tbody></table></div></details><?php endif;?></div>
             <div class="col-md-2"><label class="form-label small">Giới tính</label>
               <select name="gender" class="form-select">
                 <option value="">—</option>

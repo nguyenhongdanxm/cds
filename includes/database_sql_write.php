@@ -379,7 +379,8 @@ function cds_core_sql_normalize_compare_row($table, array $row)
     // Chuẩn hóa cả raw_json MySQL trước khi so sánh để không báo nhầm là
     // một thay đổi đồng thời; ID và nội dung nghiệp vụ vẫn được so khớp đầy đủ.
     if ($table === 'cds_students' && function_exists('csdl_student_normalize_identifiers')) {
-        return csdl_student_normalize_identifiers($row);
+        $row=csdl_student_normalize_identifiers($row);
+        return !empty($row['class_history'])&&function_exists('csdl_student_class_on')?csdl_student_class_on($row,csdl_class_today()):$row;
     }
     if ($table === 'cds_teachers' && function_exists('csdl_teacher_normalize_fields')) {
         return csdl_teacher_normalize_fields($row);
