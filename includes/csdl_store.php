@@ -679,6 +679,27 @@ function csdl_student_save($data) {
     return $id;
 }
 
+/** Cancel the last pending class move while preserving the student's identity and meal history. */
+function csdl_student_cancel_scheduled_move(string $id,string $expectedVersion): bool {
+    if($id===''||$expectedVersion==='')throw new RuntimeException('Thiếu thông tin xác nhận lịch chuyển lớp.');
+    $rows=csdl_students_all();
+    foreach($rows as &$student){
+        if((string)($student['id']??'')!==$id)continue;
+        if(!hash_equals(csdl_class_version($student),$expectedVersion))
+            throw new RuntimeException('Lịch chuyển lớp đã thay đổi. Hãy mở lại hồ sơ.');
+        $student=csdl_student_class_cancel_future($student,(string)(current_user()['username']??''));
+        $student['updated_at']=csdl_now();
+        unset($student);
+        if(!cds_core_sql_primary_save('student',$id,$rows,CSDL_STUDENTS)){
+            if(!save_json(CSDL_STUDENTS,$rows))throw new RuntimeException('Không lưu được thao tác hủy chuyển lớp.');
+            cds_shadow_refresh_core('student',$id);
+        }
+        return true;
+    }
+    unset($student);
+    throw new RuntimeException('Không tìm thấy học sinh để hủy lịch chuyển lớp.');
+}
+
 function csdl_student_deactivate($id, $departureDate = '', $departureType = 'Nghỉ học', $reason = '') {
     $student = csdl_student_find($id);
     if (!$student) return false;
