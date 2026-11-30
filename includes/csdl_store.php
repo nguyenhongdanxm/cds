@@ -8,6 +8,7 @@ require_once __DIR__ . '/database_read_verify.php';
 require_once __DIR__ . '/database_sql_read.php';
 require_once __DIR__ . '/database_sql_write.php';
 require_once __DIR__ . '/school_week_calendar.php';
+require_once __DIR__ . '/student_class_history.php';
 
 define('CSDL_TEACHERS', DATA_PATH . '/teachers.json');
 define('CSDL_CLASSES', DATA_PATH . '/classes.json');
@@ -587,20 +588,21 @@ function csdl_student_is_active_on(array $student, $date = null): bool {
     return !isset($student['active']) || !empty($student['active']);
 }
 
-function csdl_students_apply_effective_status(array $rows): array {
+function csdl_students_apply_effective_status(array $rows,string $date=''): array {
+    $date=$date?:csdl_class_today();
     foreach ($rows as &$student) {
         if (!is_array($student)) continue;
-        $student = csdl_student_normalize_identifiers($student);
+        $student = csdl_student_class_on(csdl_student_normalize_identifiers($student),$date);
         $student['active'] = csdl_student_is_active_on($student);
     }
     unset($student);
     return $rows;
 }
 
-function csdl_students_all() {
+function csdl_students_all(string $date='') {
     $sqlRows = cds_core_sql_rows('students');
     if (is_array($sqlRows)) {
-        $sqlRows = csdl_students_apply_effective_status($sqlRows);
+        $sqlRows = csdl_students_apply_effective_status($sqlRows,$date);
         $classMap = [];
         foreach (csdl_classes_all() as $class) {
             $classMap[(string)($class['id'] ?? '')] = (string)($class['name'] ?? '');
@@ -621,7 +623,7 @@ function csdl_students_all() {
         }
     }
     cds_read_verify_rows('students', $rows);
-    $rows = csdl_students_apply_effective_status($rows);
+    $rows = csdl_students_apply_effective_status($rows,$date);
     $classMap = [];
     foreach (csdl_classes_all() as $class) {
         $classMap[(string)($class['id'] ?? '')] = (string)($class['name'] ?? '');
@@ -644,6 +646,14 @@ function csdl_student_save($data) {
     $found = false;
     foreach ($rows as &$s) {
         if (($s['id'] ?? '') === $id) {
+            if(isset($data['_class_version']) && !hash_equals(csdl_class_version($s),(string)$data['_class_version']))throw new RuntimeException('Hồ sơ lớp đã thay đổi. Hãy mở lại học sinh trước khi lưu.');
+            if(isset($data['class_id']) && (string)$data['class_id']!==(string)($s['class_id']??'')){
+                $from=csdl_class_find((string)($s['class_id']??''));$s['class_name']=$from['name']??($s['class_name']??'');
+                $target=csdl_class_find((string)$data['class_id']);
+                $s=csdl_student_class_plan($s,$target??[],(string)($data['_class_effective_date']??csdl_class_today()),(string)($data['_class_reason']??''),(string)(current_user()['username']??''));
+                $data['class_id']=$s['class_id'];$data['class_name']=$s['class_name'];
+            }
+            unset($data['_class_version'],$data['_class_effective_date'],$data['_class_reason'],$data['class_history']);
             $s = array_merge($s, $data);
             $s['updated_at'] = csdl_now();
             $found = true;
@@ -652,6 +662,7 @@ function csdl_student_save($data) {
     }
     unset($s);
     if (!$found) {
+        unset($data['_class_version'],$data['_class_effective_date'],$data['_class_reason'],$data['class_history']);
         $id = $id ?: csdl_uid('hs');
         $data['id'] = $id;
         /* Chỉ học sinh tạo mới từ thời điểm triển khai mới có mốc hiệu lực. */
@@ -662,10 +673,31 @@ function csdl_student_save($data) {
         $rows[] = $data;
     }
     if (!cds_core_sql_primary_save('student', $id, $rows, CSDL_STUDENTS)) {
-        save_json(CSDL_STUDENTS, $rows);
+        if(!save_json(CSDL_STUDENTS, $rows))throw new RuntimeException('Không lưu được hồ sơ học sinh.');
         cds_shadow_refresh_core('student', $id);
     }
     return $id;
+}
+
+/** Cancel the last pending class move while preserving the student's identity and meal history. */
+function csdl_student_cancel_scheduled_move(string $id,string $expectedVersion): bool {
+    if($id===''||$expectedVersion==='')throw new RuntimeException('Thiếu thông tin xác nhận lịch chuyển lớp.');
+    $rows=csdl_students_all();
+    foreach($rows as &$student){
+        if((string)($student['id']??'')!==$id)continue;
+        if(!hash_equals(csdl_class_version($student),$expectedVersion))
+            throw new RuntimeException('Lịch chuyển lớp đã thay đổi. Hãy mở lại hồ sơ.');
+        $student=csdl_student_class_cancel_future($student,(string)(current_user()['username']??''));
+        $student['updated_at']=csdl_now();
+        unset($student);
+        if(!cds_core_sql_primary_save('student',$id,$rows,CSDL_STUDENTS)){
+            if(!save_json(CSDL_STUDENTS,$rows))throw new RuntimeException('Không lưu được thao tác hủy chuyển lớp.');
+            cds_shadow_refresh_core('student',$id);
+        }
+        return true;
+    }
+    unset($student);
+    throw new RuntimeException('Không tìm thấy học sinh để hủy lịch chuyển lớp.');
 }
 
 function csdl_student_deactivate($id, $departureDate = '', $departureType = 'Nghỉ học', $reason = '') {

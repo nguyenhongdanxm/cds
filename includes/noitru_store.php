@@ -107,6 +107,7 @@ function noitru_student_is_active_on_date(array $student, string $date): bool {
 
 function noitru_boarder_row(array $s): array {
     return [
+        'class_history' => $s['class_history'] ?? [],
         'id' => $s['id'] ?? '',
         'code' => $s['code'] ?? '',
         'name' => $s['name'] ?? '',
@@ -131,7 +132,7 @@ function noitru_boarder_row(array $s): array {
 
 function noitru_boarders_on_date(string $date) {
     $out = [];
-    foreach (csdl_students_all() as $s) {
+    foreach (csdl_students_all($date) as $s) {
         if (!noitru_student_is_boarder($s) || !noitru_student_is_active_on_date($s, $date)) continue;
         $out[] = noitru_boarder_row($s);
     }
@@ -154,7 +155,8 @@ function noitru_boarders_for_month(string $month) {
         } elseif (!noitru_student_is_active($student)) {
             continue;
         }
-        $out[] = noitru_boarder_row($student);
+        $row=noitru_boarder_row($student);
+        if(!empty($row['class_history']))foreach(csdl_student_class_period($row,$month.'-01',date('Y-m-t',strtotime($month.'-01'))) as $classRow)$out[]=$classRow;else $out[]=$row;
     }
     csdl_sort_students($out);
     return $out;
@@ -701,13 +703,14 @@ function noitru_meal_effective_student_context(): array {
     if (isset($GLOBALS['noitru_meal_effective_student_context'])) {
         return $GLOBALS['noitru_meal_effective_student_context'];
     }
-    $context = ['students'=>[], 'classes'=>[]];
+    $context = ['students'=>[], 'classes'=>[], 'transfers'=>[]];
     foreach (csdl_students_all() as $sourceStudent) {
         $student = noitru_boarder_row($sourceStudent);
         $studentId = (string)($student['id'] ?? '');
         if ($studentId === '') continue;
         $context['students'][$studentId] = $student;
         if (!noitru_student_is_boarder($sourceStudent)) continue;
+        if(!empty($student['class_history']))$context['transfers'][$studentId]=$student;
         $class = trim((string)($student['class_name'] ?? '')) ?: '(Chưa lớp)';
         $context['classes'][$class][] = $studentId;
     }
@@ -734,6 +737,8 @@ function noitru_meal_report_effective_counts(array $report, string $date, string
         $candidateIds = $context['classes'][$class] ?? [];
     }
 
+    foreach(($context['transfers']??[]) as $sid=>$member)if(csdl_student_in_class_on($member,(string)($report['class_name']??''),$date))$candidateIds[]=$sid;
+
     /* Phiếu rất cũ không còn danh sách chi tiết: giữ số chốt làm phương án an toàn. */
     if (!$candidateIds) {
         $total = max(0, (int)($report['student_count'] ?? 0));
@@ -746,6 +751,7 @@ function noitru_meal_report_effective_counts(array $report, string $date, string
     foreach (array_unique($candidateIds) as $studentId) {
         $student = $context['students'][$studentId] ?? ($snapshotMap[$studentId] ?? []);
         if (!$student || !noitru_student_is_active_on_date($student, $date)) continue;
+        if(!empty($student['class_history'])&&!csdl_student_in_class_on($student,(string)($report['class_name']??''),$date))continue;
         $total++;
         /* Excel tháng chỉ tích suất khi trạng thái chính xác là "yes". */
         if (($mealMap[$studentId][$meal] ?? '') === 'yes') $eat++;
@@ -771,6 +777,7 @@ function noitru_meals_summary($from, $to) {
         if ($date < $from || $date > $to) continue;
         $student = $students[$m['student_id'] ?? ''] ?? [];
         if (!$student || !noitru_student_is_active_on_date($student, $date)) continue;
+        if(!empty($student['class_history']))$student=csdl_student_class_on($student,$date);
         $class = trim($student['class_name'] ?? '') ?: '(Chưa lớp)';
         $group = trim($student['meal_group'] ?? '') ?: '(Chưa mâm)';
         foreach (['sang','trua','toi'] as $meal) {
@@ -818,7 +825,7 @@ function noitru_meal_period_summary($from, $to, array $students) {
     $classes = [];
     foreach ($students as $student) {
         $class = trim((string)($student['class_name'] ?? '')) ?: '(Chưa lớp)';
-        $classes[$class][] = $student;
+        if(!empty($student['class_history']))foreach(csdl_student_class_period($student,(string)$from,(string)$to)as$dated)$classes[$dated['class_name']][]=$dated;else $classes[$class][]=$student;
     }
     ksort($classes, SORT_NATURAL);
 

@@ -65,7 +65,7 @@ function noitru_attendance_students_all($date = null) {
         $classMap[(string)($class['id'] ?? '')] = (string)($class['name'] ?? '');
     }
     $students = [];
-    foreach (csdl_students_all() as $student) {
+    foreach (csdl_students_all($date??'') as $student) {
         if (!csdl_student_is_active_on($student, $date ?? date('Y-m-d'))) continue;
         $student['class_name'] = trim((string)($student['class_name'] ?? ''));
         if ($student['class_name'] === '') {
@@ -308,7 +308,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $studentMap = [];
-        foreach (noitru_boarders_live() as $candidate) $studentMap[$candidate['id'] ?? ''] = $candidate;
+        foreach (noitru_boarders_on_date($date) as $candidate) $studentMap[$candidate['id'] ?? ''] = $candidate;
         $validStudents = [];
         foreach ($ids as $i=>$sid) {
             $sid = trim($sid);
@@ -318,9 +318,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$student || ($student['class_name'] ?? '') !== $className) continue;
             $validStudents[] = ['id'=>$sid, 'value'=>(($statuses[$i] ?? 'yes') === 'no' ? 'no' : 'yes')];
         }
-        $mealUpdates = [];
+        $mealUpdates = [];$validByDate=[];
         foreach ($targetDates as $targetDate) {
-            foreach ($validStudents as $studentRow) {
+            $datedMap=[];foreach(noitru_boarders_on_date($targetDate)as$member)if(($member['class_name']??'')===$className)$datedMap[$member['id']]=true;
+            $validByDate[$targetDate]=array_values(array_filter($validStudents,fn($row)=>isset($datedMap[$row['id']])));
+            foreach ($validByDate[$targetDate] as $studentRow) {
                 $update = ['date'=>$targetDate, 'student_id'=>$studentRow['id'],
                     'source'=>$submissionMode==='long'?'gvcn_long':'gvcn',
                     'reported_by'=>$user['name'] ?? '', 'force'=>allowed_classes() === null];
@@ -331,11 +333,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $reportUpdates = [];
         foreach ($targetDates as $targetDate) {
             foreach ($targetMeals as $targetMeal) {
-                $eatCount = count(array_filter($validStudents, fn($row) => $row['value'] === 'yes'));
+                $dateStudents=$validByDate[$targetDate];$eatCount = count(array_filter($dateStudents, fn($row) => $row['value'] === 'yes'));
                 $reportUpdates[] = [
                     'date'=>$targetDate, 'class_name'=>$className, 'meal'=>$targetMeal,
-                    'student_count'=>count($validStudents), 'eat_count'=>$eatCount,
-                    'absent_count'=>max(0, count($validStudents)-$eatCount),
+                    'student_count'=>count($dateStudents), 'eat_count'=>$eatCount,
+                    'absent_count'=>max(0, count($dateStudents)-$eatCount),
                     'reported_by'=>$user['name'] ?? '', 'status'=>'submitted',
                 ];
             }
@@ -354,13 +356,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Lớp, ngày hoặc bữa nghỉ không hợp lệ.','danger');header('Location: '.BASE_URL.'noitru.php?tab=meals');exit;
         }
         $maxUntil=date('Y-m-d',strtotime($from.' +60 days'));if($until>$maxUntil)$until=$maxUntil;
-        $classStudents=array_values(array_filter(noitru_boarders_live(),fn($student)=>($student['class_name']??'')===$className));
+        $classStudents=[];
         $updated=0;$skipped=0;$mealUpdates=[];$reportUpdates=[];
         for($targetDate=$from;$targetDate<=$until;$targetDate=date('Y-m-d',strtotime($targetDate.' +1 day'))) {
             foreach($targetMeals as $targetMeal) {
                 if((noitru_meal_state($targetDate,$targetMeal)['status']??'open')!=='open'){$skipped++;continue;}
-                foreach($classStudents as $student)$mealUpdates[]=['date'=>$targetDate,'student_id'=>$student['id']??'',$targetMeal=>'no','source'=>'gvcn_class_off','reported_by'=>$user['name']??'','force'=>true];
-                $reportUpdates[]=['date'=>$targetDate,'class_name'=>$className,'meal'=>$targetMeal,'student_count'=>count($classStudents),'eat_count'=>0,'absent_count'=>count($classStudents),'reported_by'=>$user['name']??'','status'=>'submitted'];$updated++;
+                foreach(array_filter(noitru_boarders_on_date($targetDate),fn($s)=>($s['class_name']??'')===$className) as $student)$mealUpdates[]=['date'=>$targetDate,'student_id'=>$student['id']??'',$targetMeal=>'no','source'=>'gvcn_class_off','reported_by'=>$user['name']??'','force'=>true];
+                $classStudents=array_values(array_filter(noitru_boarders_on_date($targetDate),fn($s)=>($s['class_name']??'')===$className));$reportUpdates[]=['date'=>$targetDate,'class_name'=>$className,'meal'=>$targetMeal,'student_count'=>count($classStudents),'eat_count'=>0,'absent_count'=>count($classStudents),'reported_by'=>$user['name']??'','status'=>'submitted'];$updated++;
             }
         }
         noitru_meal_require_saved(noitru_meal_submission_save($mealUpdates,$reportUpdates));
@@ -427,7 +429,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (($report['meal'] ?? '') === $meal) $reportedClasses[$report['class_name'] ?? ''] = true;
         }
         $classes = [];
-        foreach (noitru_boarders_live() as $student) {
+        foreach (noitru_boarders_on_date($date) as $student) {
             $class = trim($student['class_name'] ?? '') ?: '(Chưa lớp)';
             $classes[$class][] = $student;
         }
@@ -1096,10 +1098,12 @@ function nt_meal_day_overview($date, array $students) {
             $info['reported'][$class] = $report;
             $reportStudents = !empty($report['student_snapshot']) && is_array($report['student_snapshot'])
                 ? $report['student_snapshot'] : $classStudents;
+            $rosterIds=array_fill_keys(array_column($reportStudents,'id'),true);foreach($classStudents as $member)if(!empty($member['class_history'])&&!isset($rosterIds[$member['id']]))$reportStudents[]=$member;
             foreach ($reportStudents as $student) {
                 $studentId = (string)($student['id'] ?? '');
                 $effectiveStudent = $effectiveContext['students'][$studentId] ?? $student;
                 if (!$effectiveStudent || !noitru_student_is_active_on_date($effectiveStudent, $date)) continue;
+                if(!empty($effectiveStudent['class_history'])&&!csdl_student_in_class_on($effectiveStudent,$class,$date))continue;
                 $value = $mealMap[$studentId][$meal] ?? 'no';
                 $info['total']++;
                 if ($value !== 'yes') {

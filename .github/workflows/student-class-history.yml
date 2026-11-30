@@ -1,0 +1,29 @@
+name: Effective student class transfers
+on:
+  pull_request:
+    paths: ['csdl.php', 'includes/csdl*', 'includes/student_class_history.php', 'noitru.php', 'includes/noitru*', 'includes/database_sql_write.php', 'tests/student_class_history*', '.github/workflows/student-class-history.yml']
+  workflow_dispatch:
+jobs:
+  transfers:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        php: ['8.2','8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '${{ matrix.php }}'
+          extensions: mbstring, tokenizer
+      - run: |
+          php -l csdl.php
+          php -l noitru.php
+          php -l includes/csdl_store.php
+          php -l includes/csdl_modal_student.php
+          php -l includes/student_class_history.php
+          php -l includes/noitru_store.php
+          php -l includes/noitru_meal_month_export.php
+          php tests/student_class_history_test.php
+          php tests/meal_month_export_test.php
+          php tests/year_meal_memory_test.php
+          php tests/viewer_access_test.php
