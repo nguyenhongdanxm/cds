@@ -5,7 +5,7 @@ function csdl_class_date(string $date): bool {
     $d=DateTimeImmutable::createFromFormat('!Y-m-d',$date,new DateTimeZone('Asia/Ho_Chi_Minh'));
     return $d && $d->format('Y-m-d')===$date && $date>='2000-01-01' && $date<='2100-12-31';
 }
-function csdl_class_version(array $student): string { return hash('sha256',json_encode([$student['id']??'', $student['class_history']??[], $student['class_id']??''],JSON_UNESCAPED_UNICODE)); }
+function csdl_class_version(array $student): string { return hash('sha256',json_encode([$student['id']??'', $student['class_history']??[], $student['class_history_cancellations']??[], $student['class_id']??''],JSON_UNESCAPED_UNICODE)); }
 function csdl_student_class_on(array $student,string $date): array {
     $history=(array)($student['class_history']??[]);
     if(!$history)return $student;
@@ -24,6 +24,27 @@ function csdl_student_class_plan(array $student,array $target,string $date,strin
     if($from['id']===$target['id'])throw new RuntimeException('Lớp đến trùng lớp đang theo học hoặc đã lên lịch.');
     $history[]=['from_id'=>$from['id'],'from_name'=>$from['name'],'to_id'=>$target['id'],'to_name'=>$target['name'],'effective_date'=>$date,'reason'=>mb_substr(trim($reason),0,500),'by'=>$actor,'recorded_at'=>date('c')];
     $student['class_history']=$history;return csdl_student_class_on($student,csdl_class_today());
+}
+/** Hủy lịch chuyển lớp cuối cùng khi ngày hiệu lực chưa đến; giữ dấu vết kiểm tra. */
+function csdl_student_class_cancel_future(array $student,string $actor=''): array {
+    $history=(array)($student['class_history']??[]);
+    $last=$history?end($history):null;
+    if(!is_array($last)||!csdl_class_date((string)($last['effective_date']??''))||$last['effective_date']<=csdl_class_today()){
+        throw new RuntimeException('Chỉ được hủy lịch chuyển lớp cuối cùng chưa đến ngày hiệu lực.');
+    }
+    array_pop($history);
+    $student['class_history']=$history;
+    $student['class_history_cancellations'][]=[
+        'effective_date'=>$last['effective_date'],
+        'from_id'=>$last['from_id']??'',
+        'from_name'=>$last['from_name']??'',
+        'to_id'=>$last['to_id']??'',
+        'to_name'=>$last['to_name']??'',
+        'reason'=>$last['reason']??'',
+        'cancelled_at'=>(new DateTimeImmutable('now',new DateTimeZone('Asia/Ho_Chi_Minh')))->format(DateTimeInterface::ATOM),
+        'cancelled_by'=>$actor,
+    ];
+    return csdl_student_class_on($student,csdl_class_today());
 }
 function csdl_student_class_period(array $student,string $from,string $to): array {
     $dates=[$from];foreach((array)($student['class_history']??[])as$event)if($event['effective_date']>$from&&$event['effective_date']<=$to)$dates[]=$event['effective_date'];
