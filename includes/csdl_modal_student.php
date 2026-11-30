@@ -46,6 +46,25 @@ if (!empty($editing['dob'])) {
               </select></div>
             <div class="col-12 border rounded p-3 bg-light"><strong>Chuyển lớp có ngày hiệu lực</strong><p class="small text-muted mb-2">Để chuyển lớp, chọn lớp đến ở ô Lớp, nhập ngày hiệu lực rồi bấm Lưu. Trước ngày đó thuộc lớp cũ; từ ngày đó thuộc lớp mới. Không xóa học sinh hoặc dữ liệu báo ăn.</p><div class="row g-2"><div class="col-md-4"><label class="form-label small">Ngày hiệu lực đổi lớp</label><input type="date" name="class_effective_date" class="form-control" value="<?=csdl_class_today()?>"></div><div class="col-md-8"><label class="form-label small">Lý do chuyển lớp</label><input name="class_reason" maxlength="500" class="form-control"></div></div>
             <?php if(!empty($editing['class_history'])):?><details class="mt-2"><summary>Lịch sử / lịch chuyển lớp đã đặt</summary><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Hiệu lực</th><th>Từ lớp</th><th>Đến lớp</th><th>Lý do</th></tr></thead><tbody><?php foreach($editing['class_history']as$move):?><tr><td><?=e($move['effective_date'])?></td><td><?=e($move['from_name'])?></td><td><?=e($move['to_name'])?></td><td><?=e($move['reason'])?></td></tr><?php endforeach;?></tbody></table></div></details><?php endif;?></div>
+            <?php
+              $pendingMoves=array_values(array_filter((array)($editing['class_history']??[]),static fn($move)=>($move['effective_date']??'')>csdl_class_today()));
+              $lastMove=!empty($editing['class_history'])?end($editing['class_history']):null;
+            ?>
+            <?php if($pendingMoves):?>
+              <div class="col-12">
+                <div class="alert alert-warning py-2 mb-0 small">
+                  Có <?=count($pendingMoves)?> lịch chuyển lớp chưa có hiệu lực.
+                  <?php if($lastMove&&($lastMove['effective_date']??'')>csdl_class_today()&&!empty($editing['id'])&&!$studentReadOnly):?>
+                    <button type="submit" form="cancelPendingClassTransfer" class="btn btn-sm btn-outline-danger ms-2" onclick="return confirm('Hủy lịch chuyển lớp cuối cùng? Lịch sử hủy sẽ được ghi lại.');">Hủy lịch cuối cùng (<?=e($lastMove['effective_date'])?>)</button>
+                  <?php endif;?>
+                </div>
+              </div>
+            <?php endif;?>
+            <?php if(!empty($editing['class_history_cancellations'])):?>
+              <div class="col-12"><details><summary>Nhật ký hủy lịch chuyển lớp (<?=count($editing['class_history_cancellations'])?>)</summary><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Ngày đã hẹn</th><th>Lớp đến</th><th>Người hủy</th><th>Thời điểm hủy</th></tr></thead><tbody>
+              <?php foreach($editing['class_history_cancellations'] as $cancel):?><tr><td><?=e($cancel['effective_date']??'')?></td><td><?=e($cancel['to_name']??'')?></td><td><?=e($cancel['cancelled_by']??'')?></td><td><?=e($cancel['cancelled_at']??'')?></td></tr><?php endforeach;?>
+              </tbody></table></div></details></div>
+            <?php endif;?>
             <div class="col-md-2"><label class="form-label small">Giới tính</label>
               <select name="gender" class="form-select">
                 <option value="">—</option>
@@ -91,6 +110,14 @@ if (!empty($editing['dob'])) {
     </div>
   </div>
 </div>
+<?php if(!empty($editing['id'])&&!$studentReadOnly):?>
+<form id="cancelPendingClassTransfer" method="post" style="display:none">
+  <input type="hidden" name="action" value="student_class_cancel">
+  <input type="hidden" name="id" value="<?=e($editing['id'])?>">
+  <input type="hidden" name="student_csrf" value="<?=e($_SESSION['teacher_signature_csrf'])?>">
+  <input type="hidden" name="class_version" value="<?=e(csdl_class_version($editing))?>">
+</form>
+<?php endif;?>
 <script>
 document.getElementById('studentPhotoInput')?.addEventListener('change',function(){var file=this.files&&this.files[0],img=document.getElementById('studentPhotoPreview');if(!file||!img)return;img.src=URL.createObjectURL(file);img.style.visibility='visible'});
 document.getElementById('studentPhotoPreview')?.addEventListener('error',function(){this.style.visibility='hidden'});
