@@ -73,6 +73,18 @@ function cds_ln_csrf(): string {
 function cds_ln_safe_next($next): string {
     return is_string($next)&&str_starts_with($next,'/')&&!str_starts_with($next,'//')&&!str_contains($next,'\\')&&!str_contains($next,':')&&!preg_match('/[\x00-\x20]/',$next)?$next:BASE_URL.'admin.php';
 }
+/** A new dashboard login starts on this week, not the week saved in next/bookmarks. */
+function cds_ln_login_next($next): string {
+    $next=cds_ln_safe_next($next);
+    $parts=parse_url($next);
+    if(($parts['path']??'')!==parse_url(BASE_URL.'admin.php',PHP_URL_PATH))return $next;
+    parse_str($parts['query']??'', $query);
+    // Explicit schedule management/detail links and other tabs retain their date.
+    if(($query['view']??'')!=='' || !array_key_exists('schedule_week',$query))return $next;
+    unset($query['schedule_week']);
+    $search=http_build_query($query,'','&',PHP_QUERY_RFC3986);
+    return $parts['path'].($search!==''?'?'.$search:'').(isset($parts['fragment'])?'#'.$parts['fragment']:'');
+}
 function cds_ln_date(string $value): string {
     if($value==='')return '';
     $date=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value,new DateTimeZone('Asia/Ho_Chi_Minh'));

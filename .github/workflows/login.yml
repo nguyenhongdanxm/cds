@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'login.php'
+      - 'includes/login_notice_store.php'
       - 'includes/auth.php'
       - 'includes/permissions.php'
       - 'includes/chuyenmon_permission_runtime.php'
@@ -28,6 +29,7 @@ jobs:
           php -l includes/permissions.php
           php -l includes/chuyenmon_permission_runtime.php
           php tests/login_test.php
+          php tests/login_week_test.php
           php tests/login_permissions_test.php
           php tests/viewer_access_test.php
           php tests/substitution_permissions_test.php

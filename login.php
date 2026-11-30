@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $home = cds_login_home_url();
         $next = $home === BASE_URL . 'instance_settings.php' ? $home : ($_GET['next'] ?? $home);
         require_once __DIR__.'/includes/login_notice_store.php';
-        $next=cds_ln_safe_next($next);
+        $next=cds_ln_login_next($next);
         if(cds_ln_pending(current_user())){
             $_SESSION['cds_notice_next']=$next;
             $next=BASE_URL.'login_notice.php';
