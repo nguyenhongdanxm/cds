@@ -54,7 +54,7 @@ if (!empty($editing['dob'])) {
               <div class="col-12">
                 <div class="alert alert-warning py-2 mb-0 small">
                   Có <?=count($pendingMoves)?> lịch chuyển lớp chưa có hiệu lực.
-                  <?php if($lastMove&&($lastMove['effective_date']??'')>csdl_class_today()&&!empty($editing['id'])&&!$studentReadOnly):?>
+                  <?php if($lastMove&&($lastMove['effective_date']??'')>csdl_class_today()&&!empty($editing['id'])&&empty($studentReadOnly)):?>
                     <button type="submit" form="cancelPendingClassTransfer" class="btn btn-sm btn-outline-danger ms-2" onclick="return confirm('Hủy lịch chuyển lớp cuối cùng? Lịch sử hủy sẽ được ghi lại.');">Hủy lịch cuối cùng (<?=e($lastMove['effective_date'])?>)</button>
                   <?php endif;?>
                 </div>
@@ -110,7 +110,7 @@ if (!empty($editing['dob'])) {
     </div>
   </div>
 </div>
-<?php if(!empty($editing['id'])&&!$studentReadOnly):?>
+<?php if(!empty($editing['id'])&&empty($studentReadOnly)):?>
 <form id="cancelPendingClassTransfer" method="post" style="display:none">
   <input type="hidden" name="action" value="student_class_cancel">
   <input type="hidden" name="id" value="<?=e($editing['id'])?>">
