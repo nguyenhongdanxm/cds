@@ -183,6 +183,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    if ($action === 'student_class_cancel') {
+        if(!can_perm_level('csdl.students','edit')&&!can_perm_level('csdl.students.homeroom_edit','edit')){
+            http_response_code(403);exit('Không có quyền hủy lịch chuyển lớp.');
+        }
+        if(!hash_equals((string)($_SESSION['teacher_signature_csrf']??''),(string)($_POST['student_csrf']??''))){
+            http_response_code(403);exit('Phiên sửa học sinh đã hết. Hãy tải lại trang.');
+        }
+        $studentId=trim((string)($_POST['id']??''));
+        $student=csdl_student_find($studentId);
+        $history=$student['class_history']??[];
+        $last=$history?end($history):null;
+        $source=$student?csdl_class_find((string)($student['class_id']??'')):null;
+        $destination=$last?csdl_class_find((string)($last['to_id']??'')):null;
+        if(!$student||!$source||!$destination||!can_class((string)($source['name']??''))||!can_class((string)($destination['name']??''))){
+            http_response_code(403);exit('Không có quyền đối với lớp nguồn hoặc lớp đến.');
+        }
+        try{
+            csdl_student_cancel_scheduled_move($studentId,(string)($_POST['class_version']??''));
+            flash('Đã hủy lịch chuyển lớp chưa có hiệu lực. Lịch sử hủy được lưu trong hồ sơ.','success');
+        }catch(RuntimeException $ex){flash($ex->getMessage(),'danger');}
+        header('Location: '.BASE_URL.'csdl.php?tab=students&edit='.rawurlencode($studentId));exit;
+    }
+
     if ($action === 'student_save') {
         if(!hash_equals((string)($_SESSION['teacher_signature_csrf']??''),(string)($_POST['student_csrf']??''))){http_response_code(403);exit('Phiên sửa học sinh đã hết. Hãy tải lại trang.');}
         $studentId = trim($_POST['id'] ?? '');
