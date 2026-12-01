@@ -1,9 +1,9 @@
 <?php
 /** One-time CLI provisioning. No existing data is overwritten. */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-$options = getopt('', ['config:', 'code:', 'name:', 'short:', 'year:', 'department::', 'place::', 'admin::', 'help']);
+$options = getopt('', ['config:', 'code:', 'name:', 'short:', 'year:', 'department::', 'place::', 'admin::', 'website::', 'help']);
 if (isset($options['help'])) {
-    echo "php tools/setup_school.php --config=/private/SCHOOL/instance.json --code=SCHOOL --name='Tên trường' --short='Tên ngắn' --year=2026-2027 [--department='Cơ quan'] [--place='Địa danh'] [--admin=admin]\nPassword: CDS_SETUP_PASSWORD (minimum 12 characters), or a generated secret displayed once.\n"; exit;
+    echo "php tools/setup_school.php --config=/private/SCHOOL/instance.json --code=SCHOOL --name='Tên trường' --short='Tên ngắn' --year=2026-2027 [--department='Cơ quan'] [--place='Địa danh'] [--admin=admin] [--website=https://example.org]\nPassword: CDS_SETUP_PASSWORD (minimum 12 characters), or a generated secret displayed once.\n"; exit;
 }
 $root = dirname(__DIR__);
 $lock = null;
@@ -13,6 +13,8 @@ try {
     foreach (['config','code','name','short','year'] as $key) if (!is_string($options[$key] ?? null) || trim($options[$key]) === '') throw new RuntimeException('Missing --' . $key);
     if (!preg_match('/^[A-Za-z0-9_-]+$/D', $options['code'])) throw new RuntimeException('Invalid school code.');
     if (!preg_match('/^(\d{4})[-–](\d{4})$/uD', $options['year'], $years) || (int)$years[2] !== (int)$years[1]+1) throw new RuntimeException('Invalid academic year.');
+    $website=trim((string)($options['website']??''));
+    if($website!=='' && (!filter_var($website,FILTER_VALIDATE_URL)||!preg_match('~^https://[a-z0-9.-]+/?$~iD',$website)))throw new RuntimeException('Website must be an HTTPS origin.');
     $path = $options['config'];
     if ($path[0] !== '/' || str_contains($path, "\0") || preg_match('#(?:^|/)\.\.(?:/|$)#', $path)) throw new RuntimeException('Config must be an absolute path outside the website.');
     $rootLock = fopen($root.'/includes/.school-setup.lock', 'c');
@@ -40,7 +42,7 @@ try {
         'code'=>$options['code'],'name'=>trim($options['name']),'short_name'=>trim($options['short']),
         'department'=>trim((string)($options['department']??'')),'school_year'=>$options['year'],
         'cds_title'=>'CDS - '.trim($options['name']),'cds_short_title'=>'CDS '.trim($options['short']),
-        'website'=>'','logo'=>'assets/icons/cds-192.png','levels'=>['thcs'=>true,'thpt'=>true],
+        'website'=>rtrim($website,'/'),'logo'=>'assets/icons/cds-192.png','levels'=>['thcs'=>true,'thpt'=>true],
         'chuyenmon'=>['seed_profile'=>'empty','defaults_file'=>''],
         'modules'=>['noitru'=>false,'yte'=>false],
         'forms'=>['place'=>trim((string)($options['place']??'')),'signer_name'=>'','signer_title'=>'HIỆU TRƯỞNG'],
