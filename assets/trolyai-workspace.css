@@ -58,3 +58,25 @@ body.tw-body{margin:0;color:var(--tw-ink);background:var(--tw-bg);font-family:In
 .tw-item.late { border-color: #b45309; }
 .tw-import-tasks { margin-top: 1rem; }
 .tw-import-tasks summary { cursor: pointer; }
+
+.tw-skills-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.tw-skills-header > button { flex-shrink: 0; }
+.tw-skill-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; padding: 1rem; margin-bottom: 1rem; }
+.tw-skill-controls .tw-field { flex: 1 1 13rem; margin: 0; }
+.tw-skill-controls p { flex: 0 0 auto; align-self: center; margin: 0; }
+.tw-skill-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.tw-skill-card { display: grid; align-content: start; gap: .55rem; padding: 1rem; }
+.tw-skill-card h2 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.tw-skill-card p { margin: 0; color: var(--tw-muted); font-size: .875rem; }
+.tw-skill-group { font-size: .75rem; color: #0f5c66; font-weight: 700; }
+.tw-skill-card details { font-size: .875rem; }
+.tw-skill-card summary, .tw-personal-skills summary { cursor: pointer; }
+.tw-skill-content { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto; margin-top: .5rem; }
+.tw-skill-card button { justify-self: start; }
+.tw-skill-card button:disabled { opacity: .65; cursor: default; }
+.tw-personal-skills { margin-top: 1.25rem; padding: 1rem; }
+.tw-personal-skills > summary { font-weight: 700; }
+.tw-personal-skills .tw-work { margin-top: 1rem; }
+@media (max-width: 520px) {
+    .tw-skills-header, .tw-hero { flex-wrap: wrap; }
+}

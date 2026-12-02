@@ -1,0 +1,68 @@
+[
+  {
+    "id": "the-thuc-van-ban-theo-nd30",
+    "title": "Rà soát thể thức văn bản theo Nghị định 30",
+    "description": "Rà bố cục và thành phần thể thức theo đúng loại văn bản hành chính và mẫu của đơn vị.",
+    "content": "# Rà soát thể thức văn bản theo Nghị định 30\n\n## Khi sử dụng\n\nRà bố cục và thành phần thể thức theo đúng loại văn bản hành chính và mẫu của đơn vị.\n\n## Đầu vào\n\nBản dự thảo, loại văn bản dự kiến và mẫu áp dụng nếu có.\n\n## Thực hiện\n\n1. Tra văn bản và Phụ lục I trên Cổng thông tin Chính phủ. Đối chiếu mẫu đúng thể loại và phân biệt yêu cầu của đơn vị.\n2. Kiểm tra thành phần thể thức, cách đặt tiêu đề hoặc trích yếu, thẩm quyền ký, nơi nhận, phụ lục và thứ tự đánh số. Chỉ xác nhận lề, phông, cỡ chữ và dàn trang khi đọc được thông tin định dạng.\n3. Giữ nguyên căn cứ, tên và số liệu. Đánh dấu trường còn thiếu và nêu rõ tài liệu cần kiểm chứng trước khi phát hành.\n\n## Đầu ra\n\nBảng Vị trí / Điểm cần sửa / Đề xuất / Căn cứ và bản nội dung chỉnh sạch khi được yêu cầu.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra.\n\nNguồn đối chiếu là [Nghị định 30/2020/NĐ-CP và bản đính kèm](https://vanban.chinhphu.vn/?docid=199378&pageid=27160). Nếu không mở được bản chính thức, dùng bản người dùng cung cấp và ghi rõ giới hạn kiểm tra."
+  },
+  {
+    "id": "so-gd-cds-tao-van-ban",
+    "title": "Soạn văn bản quản lý nhà trường",
+    "description": "Soạn dự thảo kế hoạch, báo cáo, thông báo, công văn, biên bản hoặc quyết định trong TrolyAI.",
+    "content": "# Soạn văn bản quản lý nhà trường\n\n## Khi sử dụng\n\nSoạn dự thảo kế hoạch, báo cáo, thông báo, công văn, biên bản hoặc quyết định trong TrolyAI.\n\n## Đầu vào\n\nMục đích, đối tượng nhận, thông tin đơn vị, căn cứ, mốc thời gian và loại văn bản.\n\n## Thực hiện\n\n1. Chọn loại văn bản theo mục đích. Dùng nguồn người dùng cung cấp cho căn cứ và nội dung, đánh dấu trường chưa biết bằng [BỔ SUNG].\n2. Tổ chức phần việc theo nhiệm vụ, chủ trì, phối hợp, thời hạn và sản phẩm. Với văn bản có mẫu CDS, soạn phần nội dung tương ứng để người dùng đưa vào mẫu.\n3. Soát thẩm quyền, số liệu, ngày tháng, nơi nhận và nội dung cần xin duyệt. Gọi kết quả là dự thảo đến khi có xác nhận phát hành.\n\n## Đầu ra\n\nDự thảo hoàn chỉnh, danh sách trường chờ bổ sung và bảng phân công nếu phù hợp.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "cap-nhat-quy-dinh-nam-hoc",
+    "title": "Đối chiếu quy định năm học",
+    "description": "Đối chiếu văn bản mới với kế hoạch hoặc quy định nhà trường đang thực hiện.",
+    "content": "# Đối chiếu quy định năm học\n\n## Khi sử dụng\n\nĐối chiếu văn bản mới với kế hoạch hoặc quy định nhà trường đang thực hiện.\n\n## Đầu vào\n\nNăm học, địa bàn, cấp học, kế hoạch hiện hành và văn bản nguồn.\n\n## Thực hiện\n\n1. Lập danh mục văn bản bao gồm cơ quan ban hành, ngày, hiệu lực, phạm vi và điều khoản áp dụng. Chỉ dùng tình trạng hiệu lực đã kiểm chứng.\n2. So từng yêu cầu với điều, mục hoặc lịch hiện tại. Phân biệt nội dung bắt buộc, hướng dẫn và nội dung do nhà trường lựa chọn.\n3. Xác định phần sửa, ngày bắt đầu áp dụng, việc đang dở và đầu mối. Đánh dấu mâu thuẫn hoặc trường hợp chuyển tiếp cần xác minh.\n\n## Đầu ra\n\nBảng Nội dung cũ / Căn cứ mới / Đề xuất / Thời điểm áp dụng / Đầu mối.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "ho-so-cong-viec-ioffice",
+    "title": "Lập hồ sơ công việc iOffice",
+    "description": "Lập danh mục hồ sơ và theo dõi minh chứng từ tài liệu iOffice do người dùng cung cấp.",
+    "content": "# Lập hồ sơ công việc iOffice\n\n## Khi sử dụng\n\nLập danh mục hồ sơ và theo dõi minh chứng từ tài liệu iOffice do người dùng cung cấp.\n\n## Đầu vào\n\nSố văn bản đến, danh mục tệp, phân công, dự thảo và minh chứng có sẵn.\n\n## Thực hiện\n\n1. Nhóm hồ sơ theo vụ việc và giữ tham chiếu văn bản gốc. Tách thành văn bản đến, phiếu xử lý, sản phẩm, phản hồi và minh chứng kết thúc.\n2. Lập trạng thái cho từng mục bằng bằng chứng. Tách tệp còn thiếu khỏi hồ sơ đã đủ để rà soát.\n3. Đề xuất tên tệp nhất quán, thời hạn và người phụ trách xác nhận. Giữ mã hồ sơ nội bộ nếu nguồn đã có.\n\n## Đầu ra\n\nDanh mục hồ sơ, bảng tài liệu thiếu và checklist bàn giao.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "ioffice-vanban-den",
+    "title": "Tóm tắt và phân loại văn bản đến iOffice",
+    "description": "Xử lý danh sách hoặc bản chụp văn bản đến được cung cấp để chuyển thành việc cần theo dõi.",
+    "content": "# Tóm tắt và phân loại văn bản đến iOffice\n\n## Khi sử dụng\n\nXử lý danh sách hoặc bản chụp văn bản đến được cung cấp để chuyển thành việc cần theo dõi.\n\n## Đầu vào\n\nNội dung hoặc danh sách xuất iOffice, thời điểm rà soát và quy tắc ưu tiên của đơn vị.\n\n## Thực hiện\n\n1. Trích số, ký hiệu, ngày, cơ quan gửi, trích yếu, đối tượng và hạn. Tách hạn nêu trong văn bản khỏi hạn đề xuất nội bộ.\n2. Dò bản trùng dựa trên số, cơ quan và ngày. Xếp loại để biết, cần phối hợp, cần xử lý hoặc cần xác minh theo bằng chứng.\n3. Chuyển các yêu cầu rõ thành việc. Chỉ đánh dấu mật hoặc khẩn theo dấu hiệu trong tài liệu và phân quyền thực tế.\n\n## Đầu ra\n\nBảng văn bản đến và CSV UTF-8 phục vụ nhập Công việc với các cột Tên công việc, Số văn bản, Hạn xử lý, Chi tiết.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra.\n\nKhi xuất CSV, dùng hàng đầu `Tên công việc,Số văn bản,Hạn xử lý,Chi tiết`. Dùng ngày ISO YYYY-MM-DD, để trống khi chưa rõ và trích dẫn đầy đủ trong cột Chi tiết. Bao nội dung có dấu phẩy, xuống dòng hoặc dấu nháy bằng dấu nháy kép và lặp dấu nháy kép bên trong trường."
+  },
+  {
+    "id": "xu-ly-van-ban-den-xlc",
+    "title": "Trình phương án xử lý văn bản đến",
+    "description": "Chuẩn bị phiếu đề xuất hoặc bút phê dự thảo từ văn bản đến.",
+    "content": "# Trình phương án xử lý văn bản đến\n\n## Khi sử dụng\n\nChuẩn bị phiếu đề xuất hoặc bút phê dự thảo từ văn bản đến.\n\n## Đầu vào\n\nVăn bản đến, vị trí người xử lý, quy định phân công và hạn nếu có.\n\n## Thực hiện\n\n1. Xác định việc phải làm, sản phẩm đầu ra, hạn và chủ thể được giao trong nguồn. Ghi riêng điểm mơ hồ.\n2. Đề xuất đơn vị chủ trì và phối hợp theo thẩm quyền đã nêu. Đưa lựa chọn cho điểm chưa có phân công rõ.\n3. Soạn chỉ đạo dự kiến đủ động từ, người làm, hạn và nơi báo cáo. Gắn bước kiểm duyệt trước khi nhập iOffice.\n\n## Đầu ra\n\nPhiếu đề xuất gồm Tóm tắt, Nhiệm vụ, Hạn, Phân công dự kiến và Nội dung bút phê dự thảo.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "kiem-tra-csdl-nganh",
+    "title": "Kiểm tra chất lượng dữ liệu ngành",
+    "description": "Phát hiện lỗi trong bảng xuất CDS hoặc cơ sở dữ liệu ngành và lập danh sách đối soát.",
+    "content": "# Kiểm tra chất lượng dữ liệu ngành\n\n## Khi sử dụng\n\nPhát hiện lỗi trong bảng xuất CDS hoặc cơ sở dữ liệu ngành và lập danh sách đối soát.\n\n## Đầu vào\n\nBảng xuất được phân quyền, mô tả cột, kỳ dữ liệu và nguồn xác minh.\n\n## Thực hiện\n\n1. Kiểm kê cột bắt buộc, mã định danh, lớp, trạng thái và ngày hiệu lực. Giữ số 0 đầu trong mã dạng văn bản.\n2. Phát hiện thiếu, trùng, sai định dạng và mâu thuẫn dữ liệu giữa các bảng. Tách lỗi dựa trên quy tắc khỏi nghi vấn.\n3. Ghi mỗi lỗi theo mã dòng và bằng chứng. Với chuyển lớp, đối chiếu tại ngày hiệu lực và giữ nguyên bản ghi lịch sử.\n\n## Đầu ra\n\nTổng lỗi theo loại và bảng Mã dòng / Cột / Lỗi / Nguồn đối chiếu / Hướng xử lý.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "nghiep-vu-tong-hop-bao-cao",
+    "title": "Tổng hợp số liệu và lập báo cáo",
+    "description": "Tổng hợp báo cáo trường, tổ hoặc lớp từ nhiều nguồn có mốc thời gian rõ.",
+    "content": "# Tổng hợp số liệu và lập báo cáo\n\n## Khi sử dụng\n\nTổng hợp báo cáo trường, tổ hoặc lớp từ nhiều nguồn có mốc thời gian rõ.\n\n## Đầu vào\n\nBiểu mẫu, kỳ báo cáo, bảng nguồn và quy tắc tính chỉ tiêu.\n\n## Thực hiện\n\n1. Chuẩn hóa phạm vi, đơn vị đo, cột và ngày chốt. Giữ tên nguồn cho từng chỉ tiêu.\n2. Kiểm tra mẫu số trước khi tính tỷ lệ, tổng nhóm trước khi lập tổng chung và loại trùng theo khóa có căn cứ.\n3. Phân biệt giá trị bằng 0 với chưa có dữ liệu. Nêu sai lệch và đề xuất xác minh trước khi chốt.\n\n## Đầu ra\n\nBáo cáo tóm tắt, bảng chỉ tiêu có nguồn và bảng số liệu chờ xác minh.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "soan-ke-hoach-chuyen-mon",
+    "title": "Soạn kế hoạch chuyên môn",
+    "description": "Lập kế hoạch năm, học kỳ, tháng hoặc điều chỉnh kế hoạch chuyên môn.",
+    "content": "# Soạn kế hoạch chuyên môn\n\n## Khi sử dụng\n\nLập kế hoạch năm, học kỳ, tháng hoặc điều chỉnh kế hoạch chuyên môn.\n\n## Đầu vào\n\nMục tiêu, nhiệm vụ cấp trên, hiện trạng, lịch năm học và nhân sự được phân công.\n\n## Thực hiện\n\n1. Xác định phạm vi, căn cứ đã kiểm chứng và chỉ tiêu có thể đo. Đối chiếu nguồn lực, mốc lịch và ràng buộc của trường.\n2. Đặt nhiệm vụ theo trình tự, xác định đầu mối, người phối hợp, sản phẩm và minh chứng. Giữ nội dung điều chỉnh gắn với mục của kế hoạch gốc.\n3. Rà xung đột lịch, khả năng thực hiện, kỳ báo cáo và tiêu chí đánh giá. Giữ số hiệu và thông tin nguồn chính xác.\n\n## Đầu ra\n\nDự thảo kế hoạch và bảng Nhiệm vụ / Phụ trách / Thời gian / Chỉ số / Sản phẩm.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "tham-dinh-ho-so-day-hoc",
+    "title": "Thẩm định hồ sơ dạy học",
+    "description": "Rà bộ hồ sơ dạy học theo danh mục, yêu cầu và căn cứ đã được cung cấp.",
+    "content": "# Thẩm định hồ sơ dạy học\n\n## Khi sử dụng\n\nRà bộ hồ sơ dạy học theo danh mục, yêu cầu và căn cứ đã được cung cấp.\n\n## Đầu vào\n\nHồ sơ, tiêu chí thẩm định, môn, khối và kỳ kiểm tra.\n\n## Thực hiện\n\n1. Lập ma trận tiêu chí và tài liệu chứng minh. Đánh dấu tiêu chí áp dụng cho cấp trường, tổ hoặc giáo viên.\n2. Đối chiếu theo trang hoặc mục. Phân biệt thiếu hồ sơ, hồ sơ chưa đạt và nội dung cần đối chiếu bản gốc.\n3. Xếp mức cần xử lý, nêu hành động kiểm tra lại và nhận xét trung tính. Giữ tiêu chí điểm theo thang người dùng cung cấp.\n\n## Đầu ra\n\nBảng Tiêu chí / Minh chứng / Nhận xét / Mức độ / Việc hoàn thiện.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "tron-quyet-dinh-nghi-huu",
+    "title": "Chuẩn bị dữ liệu trộn quyết định nghỉ hưu",
+    "description": "Đối chiếu dữ liệu để tạo nháp quyết định theo mẫu đã được duyệt.",
+    "content": "# Chuẩn bị dữ liệu trộn quyết định nghỉ hưu\n\n## Khi sử dụng\n\nĐối chiếu dữ liệu để tạo nháp quyết định theo mẫu đã được duyệt.\n\n## Đầu vào\n\nMẫu quyết định đã duyệt và dữ liệu nhân sự được cấp quyền sử dụng.\n\n## Thực hiện\n\n1. Định nghĩa trường trộn, đánh dấu thông tin nhạy cảm và đối chiếu tên, chức vụ, đơn vị, ngày tháng theo hồ sơ có thẩm quyền.\n2. Kiểm tra mỗi dòng đủ trường bắt buộc, định dạng ngày và mốc hiệu lực đã được phê duyệt. Giữ nguyên dữ liệu nguồn chưa được xác minh.\n3. Tạo một mẫu thử bằng dữ liệu giả để duyệt bố cục trước khi xử lý các dòng thật. Gắn trạng thái cần thẩm định cho hồ sơ thiếu.\n\n## Đầu ra\n\nBảng ánh xạ trường, danh sách dòng có lỗi và bản nháp theo mẫu. Điều kiện và mốc hưởng chế độ lấy từ hồ sơ được duyệt.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  }
+]

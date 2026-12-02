@@ -1,0 +1,44 @@
+[
+  {
+    "id": "bo-nho-lam-viec",
+    "title": "Bộ nhớ làm việc",
+    "description": "Tóm tắt một phiên đang làm và tạo bản bàn giao để tiếp tục khi đổi phiên.",
+    "content": "# Bộ nhớ làm việc\n\n## Khi sử dụng\n\nTóm tắt một phiên đang làm và tạo bản bàn giao để tiếp tục khi đổi phiên.\n\n## Đầu vào\n\nYêu cầu hiện tại, các quyết định đã chốt và sản phẩm có thể kiểm tra.\n\n## Thực hiện\n\n1. Ghi mục tiêu, phạm vi, mốc đã xác nhận và việc còn mở. Phân biệt yêu cầu của người dùng với đề xuất của trợ lý.\n2. Chỉ đánh dấu hoàn thành khi có sản phẩm hoặc kết quả kiểm chứng. Ghi tên tệp hoặc vị trí do người dùng cung cấp.\n3. Mỗi việc còn mở có hành động tiếp theo và điều kiện cần trước khi tiếp tục. Bỏ dữ liệu cá nhân dư thừa và mọi thông tin xác thực.\n\n## Đầu ra\n\nMột khối bàn giao gồm Mục tiêu, Đã chốt, Đã làm, Còn mở, Bước tiếp theo, Tài liệu tham chiếu.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "bo-nho-chung",
+    "title": "Bộ nhớ dùng chung",
+    "description": "Chuẩn bị tri thức có thể tái sử dụng bởi tổ chuyên môn hoặc nhà trường.",
+    "content": "# Bộ nhớ dùng chung\n\n## Khi sử dụng\n\nChuẩn bị tri thức có thể tái sử dụng bởi tổ chuyên môn hoặc nhà trường.\n\n## Đầu vào\n\nGhi chú nguồn và phạm vi người được xem hoặc sử dụng.\n\n## Thực hiện\n\n1. Tách quy trình chung, mẫu nội dung và thông tin riêng theo vụ việc. Chọn phần dùng lại được.\n2. Gắn chủ đề, phạm vi áp dụng, nguồn, người phụ trách xác minh nếu đã biết và ngày rà soát.\n3. Đánh dấu nội dung hết hiệu lực hoặc chưa xác minh. Chỉ đề xuất chia sẻ sau khi loại thông tin nhận dạng và xác định đúng phạm vi.\n\n## Đầu ra\n\nCác mục tri thức độc lập gồm Tên, Nội dung, Dùng khi nào, Nguồn, Ngày rà soát.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "tra-cuu-tri-thuc",
+    "title": "Tra cứu tri thức có dẫn nguồn",
+    "description": "Trả lời từ hồ sơ, trích đoạn hoặc tài liệu tham chiếu được cấp quyền.",
+    "content": "# Tra cứu tri thức có dẫn nguồn\n\n## Khi sử dụng\n\nTrả lời từ hồ sơ, trích đoạn hoặc tài liệu tham chiếu được cấp quyền.\n\n## Đầu vào\n\nCâu hỏi và các nguồn có thể đọc trong phiên hiện tại.\n\n## Thực hiện\n\n1. Tách câu hỏi thành các ý cần xác minh. Ưu tiên tài liệu gốc và đúng đối tượng, địa bàn, thời gian.\n2. Đối chiếu từng kết luận với mục, trang, bảng hoặc đoạn nguồn. Khi nguồn mâu thuẫn, nêu mức độ và nguyên nhân có thể kiểm tra.\n3. Ghi rõ phần chưa có bằng chứng. Chỉ báo đã tìm hoặc đọc khi có kết quả thực tế từ công cụ.\n\n## Đầu ra\n\nCâu trả lời ngắn, bảng Kết luận / Bằng chứng / Vị trí nguồn và các câu hỏi còn mở.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "doc-coauthoring",
+    "title": "Cộng tác soạn và sửa tài liệu",
+    "description": "Biên tập dự thảo theo yêu cầu và đối chiếu giữa các bản gửi đến.",
+    "content": "# Cộng tác soạn và sửa tài liệu\n\n## Khi sử dụng\n\nBiên tập dự thảo theo yêu cầu và đối chiếu giữa các bản gửi đến.\n\n## Đầu vào\n\nBản gốc, mục đích, đối tượng đọc và giới hạn chỉnh sửa.\n\n## Thực hiện\n\n1. Xác định mục tiêu của lượt sửa và khóa các đoạn đã duyệt. Giữ cách xưng hô, tên, số liệu và trích dẫn gốc.\n2. Đối chiếu các bản theo đề mục. Gom lỗi cấu trúc, lỗi diễn đạt và các đề xuất có thể đổi nghĩa.\n3. Đưa ra bản chỉnh sạch. Liệt kê từng thay đổi làm đổi ý hoặc phạm vi và để người soạn duyệt riêng.\n\n## Đầu ra\n\nBản sửa sẵn dùng và bảng Vị trí / Trước / Đề xuất / Lý do cho các điểm cần đối chiếu.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "doc-van-ban-local",
+    "title": "Đọc tài liệu người dùng cung cấp",
+    "description": "Trích thông tin từ nội dung văn bản được đính kèm hoặc dán vào TrolyAI.",
+    "content": "# Đọc tài liệu người dùng cung cấp\n\n## Khi sử dụng\n\nTrích thông tin từ nội dung văn bản được đính kèm hoặc dán vào TrolyAI.\n\n## Đầu vào\n\nTệp đọc được hoặc văn bản dán, kèm nhu cầu trích xuất.\n\n## Thực hiện\n\n1. Kiểm kê tiêu đề, số hiệu, ngày, đơn vị và cấu trúc nguồn. Phân biệt phần chính, bảng, phụ lục.\n2. Trích đúng các mục người dùng yêu cầu. Khi vị trí hoặc chữ mờ không xác định, ghi rõ và giữ nguyên phần chắc chắn.\n3. Đối chiếu mọi số liệu quan trọng với đoạn nguồn. Yêu cầu người dùng gửi phần chưa đọc được nếu kết quả phụ thuộc vào đó.\n\n## Đầu ra\n\nBản tóm tắt và bảng Trường / Giá trị / Vị trí / Mức chắc chắn.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "demo-va-huong-dan",
+    "title": "Hướng dẫn thực hành TrolyAI",
+    "description": "Thiết kế demo hoặc hướng dẫn ngắn có đầu vào mẫu và kết quả tự kiểm.",
+    "content": "# Hướng dẫn thực hành TrolyAI\n\n## Khi sử dụng\n\nThiết kế demo hoặc hướng dẫn ngắn có đầu vào mẫu và kết quả tự kiểm.\n\n## Đầu vào\n\nVai trò người học, thời lượng, thao tác đã được xác nhận trên phiên bản đang dùng.\n\n## Thực hiện\n\n1. Chọn một đầu ra cụ thể, ví dụ chuyển công văn mẫu thành danh sách công việc. Dùng dữ liệu giả cho demo.\n2. Viết từng bước theo tên nút hoặc mục người dùng thực sự nhìn thấy. Kèm yêu cầu mẫu và kết quả mong đợi.\n3. Thêm bài thực hành tương tự, tiêu chí hoàn thành và cách nhận biết thao tác bị thiếu quyền hoặc thiếu đầu vào.\n\n## Đầu ra\n\nKịch bản Người hướng dẫn / Người thực hành / Kết quả quan sát và yêu cầu mẫu có thể sao chép.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "dung-web-playwright",
+    "title": "Kiểm tra thao tác web có giám sát",
+    "description": "Soạn kịch bản kiểm thử chức năng web thuộc phạm vi được cấp quyền.",
+    "content": "# Kiểm tra thao tác web có giám sát\n\n## Khi sử dụng\n\nSoạn kịch bản kiểm thử chức năng web thuộc phạm vi được cấp quyền.\n\n## Đầu vào\n\nURL môi trường thử nghiệm, vai trò tài khoản thử, danh sách thao tác được phép và kết quả kỳ vọng.\n\n## Thực hiện\n\n1. Xác định luồng hợp lệ, trạng thái đầu vào và dữ liệu thử. Chọn thao tác đọc hoặc thao tác có thể khôi phục trên staging.\n2. Ghi bước, phần tử cần quan sát và kết quả mong đợi. Với đăng nhập, dừng tại bước cần người dùng xác thực.\n3. Nếu công cụ trình duyệt được cấp, ghi kết quả quan sát và trạng thái từng bước. Nếu phiên này chỉ có trò chuyện, giao kịch bản ở trạng thái chưa chạy.\n\n## Đầu ra\n\nBảng Bước / Dữ liệu thử / Kỳ vọng / Quan sát / Trạng thái.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra.\n\nChỉ sử dụng phiên trình duyệt và dữ liệu thử đã được cấp quyền. Tiếp tục theo kết quả quan sát được, dừng nếu gặp bước xác thực hoặc thay đổi ngoài phạm vi đã duyệt."
+  }
+]

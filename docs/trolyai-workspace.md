@@ -12,6 +12,12 @@ Mở `trolyai.php` bằng tài khoản CDS. Các trợ lý và nguồn số li�
 
 Kho riêng đặt tại `data/trolyai_workspace/`. Giữ lại thư mục này khi cập nhật. Apache chặn truy cập HTTP trực tiếp vào `data/` bằng quy tắc CDS hiện có. Môi trường khác cần quy tắc tương đương.
 
+## Dùng bộ kỹ năng có sẵn
+
+Mở **Kho kỹ năng** để tìm theo tên hoặc lọc theo nhóm. Kho có 38 kỹ năng dùng chung, quản lý văn thư và giảng dạy. Chọn **Xem quy trình** để đọc nội dung hoặc **Dùng cho AI** để chuyển quy trình vào trợ lý phù hợp. Các quyền trợ lý CDS tiếp tục quyết định nút nào khả dụng.
+
+Các kỹ năng này đi cùng mã nguồn và xuất hiện sau khi cập nhật website. Chúng không chiếm 30 chỗ của kỹ năng cá nhân. Mở **Kỹ năng cá nhân · Tạo và nhập thêm** để chỉnh, xóa hoặc nhập kỹ năng riêng.
+
 ## Mốc triển khai
 
 Đối chiếu ghi chú AWord Mini 1.0.96 trong gói AWordMini.zip và cây mã nguồn `nguyenhongdanhg/TrolyAI` tại `794367fa`. CDS sử dụng luồng và quyền riêng của nó. Mốc này hoàn thiện các luồng công việc, nhập liệu, soạn thảo và kỹ năng nội dung. Phần còn lại gồm OAuth Google cá nhân, biên tập qua API Sheets/Slides, kết nối iOffice chính thức và kiểm tra khóa/tài khoản thật trên cPanel. Các cơ chế gắn với Windows và giấy phép AWord Mini thuộc ứng dụng gốc.

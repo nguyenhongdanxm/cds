@@ -147,6 +147,24 @@ async function run() {
     await page.locator('#tw-task-list').getByText('Đối chiếu kế hoạch').waitFor();
 
     await page.locator('[data-tab="skills"]').click();
+    assert.equal(await page.locator('[data-skill-card]:visible').count(), 38);
+    await page.locator('#tw-builtin-group').selectOption('giao-vien');
+    assert.equal(await page.locator('[data-skill-card]:visible').count(), 20);
+    await page.locator('#tw-builtin-search').fill('KE HOACH BAI DAY');
+    const lessonSkill = page.locator('[data-skill-card="soan-ke-hoach-bai-day"]');
+    assert.equal(await lessonSkill.isVisible(), true);
+    assert.equal(await page.locator('[data-skill-card="the-thuc-van-ban-theo-nd30"]').isVisible(), false);
+    await lessonSkill.getByRole('button', { name: 'Dùng cho AI' }).click();
+    assert.equal(await page.locator('#aiAssistant').inputValue(), 'dayhoc');
+    assert.equal(await page.locator('#aiTask').inputValue(), 'lesson');
+    assert.equal(await page.locator('#tw-context-label').textContent(), 'Soạn kế hoạch bài dạy');
+    await page.locator('[data-builtin-skill="the-thuc-van-ban-theo-nd30"]:visible').click();
+    assert.equal(await page.locator('#aiAssistant').inputValue(), 'vanban');
+    assert.equal(await page.locator('#aiTask').inputValue(), 'standardize');
+    assert.equal(await page.locator('#tw-context-label').textContent(), 'Rà soát thể thức văn bản theo Nghị định 30');
+
+    await page.locator('[data-tab="skills"]').click();
+    await page.locator('#tw-personal-skills > summary').click();
     await page.locator('#tw-skill-import input').setInputFiles({
       name: 'SKILL.md', mimeType: 'text/markdown', buffer: Buffer.from('# Chuẩn hóa kế hoạch\nĐối chiếu theo tài liệu của trường.')
     });
@@ -197,6 +215,9 @@ async function run() {
     await second.addCookies([{ name: 'PHPSESSID', value: users.beta, url }]);
     const other = await second.newPage();
     await other.goto(url + '/trolyai.php?assistant=vanban#tasks');
+    await other.locator('[data-tab="skills"]').click();
+    assert.equal(await other.locator('[data-skill-card="soan-ke-hoach-bai-day"] button').isEnabled(), false);
+    assert.equal(await other.locator('[data-skill-card="the-thuc-van-ban-theo-nd30"] button').isEnabled(), true);
     const secondCsrf = await other.evaluate(() => window.CDS_TROLYAI.workspaceCsrf);
     const secondList = await request(users.beta, { action: 'list', csrf: secondCsrf });
     assert.equal(secondList.status, 200);

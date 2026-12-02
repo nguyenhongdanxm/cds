@@ -6,6 +6,7 @@ on:
       - 'trolyai_legacy.php'
       - 'trolyai_workspace_api.php'
       - 'includes/trolyai_workspace_*.php'
+      - 'includes/trolyai_skills/**'
       - 'ai_document_download.php'
       - 'ai_api.php'
       - 'bin/trolyai-worker.php'
