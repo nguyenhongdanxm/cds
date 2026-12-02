@@ -1,0 +1,122 @@
+[
+  {
+    "id": "soan-ke-hoach-bai-day",
+    "title": "Soạn kế hoạch bài dạy",
+    "description": "Thiết kế tiến trình bài dạy có thể tổ chức và đánh giá trong lớp học thực tế.",
+    "content": "# Soạn kế hoạch bài dạy\n\n## Khi sử dụng\n\nThiết kế tiến trình bài dạy có thể tổ chức và đánh giá trong lớp học thực tế.\n\n## Đầu vào\n\nMôn, khối, chủ đề, thời lượng, yêu cầu cần đạt và điều kiện thiết bị.\n\n## Thực hiện\n\n1. Chuyển yêu cầu cần đạt thành mục tiêu quan sát được. Nêu sản phẩm học tập và lỗi thường gặp.\n2. Thiết kế hoạt động theo tiến trình thích hợp. Mỗi hoạt động có nhiệm vụ, cách tổ chức, sản phẩm, đánh giá và số phút.\n3. Rà tổng thời lượng, độ khó, tài liệu và phương án thay thế khi thiếu thiết bị hoặc mạng yếu.\n\n## Đầu ra\n\nKế hoạch bài dạy gồm Mục tiêu, Chuẩn bị, Tiến trình, Đánh giá và Phương án điều chỉnh.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "day-hoc-phan-hoa",
+    "title": "Thiết kế dạy học phân hóa",
+    "description": "Tạo nhiệm vụ và hỗ trợ theo mức độ sẵn sàng của học sinh cùng một mục tiêu cốt lõi.",
+    "content": "# Thiết kế dạy học phân hóa\n\n## Khi sử dụng\n\nTạo nhiệm vụ và hỗ trợ theo mức độ sẵn sàng của học sinh cùng một mục tiêu cốt lõi.\n\n## Đầu vào\n\nChủ đề, mục tiêu, thời lượng, khó khăn quan sát được và nguồn lực lớp.\n\n## Thực hiện\n\n1. Xác định một yêu cầu cốt lõi chung và tín hiệu chẩn đoán đầu giờ. Dùng kết quả nhiệm vụ thay cho nhãn cố định về học sinh.\n2. Tạo ba biến thể có hỗ trợ, cốt lõi và mở rộng. Điều chỉnh ngữ liệu, số bước hoặc mức trợ giúp, giữ chuẩn chung.\n3. Đặt điều kiện chuyển mức và cách phản hồi. Kiểm tra học sinh được trao cơ hội đổi nhiệm vụ khi đã làm chủ.\n\n## Đầu ra\n\nBảng Biến thể / Nhiệm vụ / Hỗ trợ / Sản phẩm / Tiêu chí và phương án chuyển mức.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "ky-thuat-day-hoc",
+    "title": "Chọn và tổ chức kỹ thuật dạy học",
+    "description": "Chọn kỹ thuật phù hợp mục tiêu, lớp học và điều kiện tổ chức.",
+    "content": "# Chọn và tổ chức kỹ thuật dạy học\n\n## Khi sử dụng\n\nChọn kỹ thuật phù hợp mục tiêu, lớp học và điều kiện tổ chức.\n\n## Đầu vào\n\nMục tiêu, lớp, sĩ số, thời lượng, học liệu và bố trí phòng.\n\n## Thực hiện\n\n1. Xác định học sinh cần suy nghĩ, trao đổi hay tạo sản phẩm. So sánh hai kỹ thuật phù hợp với mục tiêu và thời lượng.\n2. Mô tả cách chia nhóm, giao nhiệm vụ, chuyển pha, chia sẻ và tổng kết. Cung cấp câu lệnh giao việc mẫu.\n3. Kiểm tra cách để mọi học sinh tham gia và cách thu bằng chứng đạt mục tiêu trong thời gian có sẵn.\n\n## Đầu ra\n\nKỹ thuật đề xuất, bảng tổ chức theo phút và một phương án thích ứng với điều kiện lớp.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "phieu-hoc-tap",
+    "title": "Tạo phiếu học tập",
+    "description": "Soạn phiếu cá nhân hoặc nhóm kèm phần hướng dẫn chấm riêng.",
+    "content": "# Tạo phiếu học tập\n\n## Khi sử dụng\n\nSoạn phiếu cá nhân hoặc nhóm kèm phần hướng dẫn chấm riêng.\n\n## Đầu vào\n\nChủ đề, khối lớp, thời gian, mục tiêu và văn bản hoặc dữ liệu cần khai thác.\n\n## Thực hiện\n\n1. Chọn nhiệm vụ theo mức độ và thời lượng. Viết câu lệnh hành động ngắn với đầu ra rõ.\n2. Dành chỗ trả lời hoặc cấu trúc bảng thích hợp. Gắn ngữ liệu vào đúng câu và dùng chỉ dẫn học sinh hiểu được.\n3. Làm thử như học sinh, rà dữ kiện, thời gian và đáp án. Tách phiếu phát khỏi gợi ý và tiêu chí đánh giá.\n\n## Đầu ra\n\nPhiếu dành cho học sinh và đáp án hoặc rubric dành cho giáo viên.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "ra-de-kiem-tra",
+    "title": "Xây dựng đề kiểm tra và hướng dẫn chấm",
+    "description": "Tạo đề theo phạm vi đã dạy, ma trận và mức độ nhận thức đã thống nhất.",
+    "content": "# Xây dựng đề kiểm tra và hướng dẫn chấm\n\n## Khi sử dụng\n\nTạo đề theo phạm vi đã dạy, ma trận và mức độ nhận thức đã thống nhất.\n\n## Đầu vào\n\nMôn, lớp, nội dung, thời lượng, cấu trúc, điểm và ma trận hoặc yêu cầu đánh giá.\n\n## Thực hiện\n\n1. Lập hoặc đối chiếu ma trận và đặc tả trước khi ra câu. Mỗi câu gắn với nội dung, mức độ, dạng và điểm.\n2. Viết câu độc lập, đủ dữ kiện. Với trắc nghiệm, làm rõ khóa đáp án và phương án nhiễu. Với tự luận, thiết kế bước chấm có thể quan sát.\n3. Giải lại toàn bộ, kiểm tổng điểm và thời gian. Đối chiếu đáp án, hình, đơn vị và dữ liệu giữa đề với hướng dẫn chấm.\n\n## Đầu ra\n\nMa trận hoặc bảng đối chiếu, đề học sinh và đáp án hoặc rubric riêng.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "tron-de",
+    "title": "Trộn đề và đối chiếu mã đề",
+    "description": "Tạo các mã đề tương đương và bảng ánh xạ đáp án kiểm chứng được.",
+    "content": "# Trộn đề và đối chiếu mã đề\n\n## Khi sử dụng\n\nTạo các mã đề tương đương và bảng ánh xạ đáp án kiểm chứng được.\n\n## Đầu vào\n\nĐề gốc, đáp án, câu chùm, câu bị khóa vị trí, số mã đề và quy tắc hoán vị.\n\n## Thực hiện\n\n1. Gán mã ổn định cho câu và phương án. Nhận diện câu phụ thuộc hình, văn bản chung, thứ tự và phương án tham chiếu chữ cái.\n2. Giữ cụm câu và điều kiện phụ thuộc. Xáo câu và phương án theo phạm vi cho phép, ghi seed nếu có công cụ hỗ trợ.\n3. Lập ánh xạ vị trí cũ và mới. Giải mẫu từng mã, kiểm số câu, độ tương đương, khóa đáp án và phần không được xáo.\n\n## Đầu ra\n\nMỗi mã đề, đáp án theo mã và bảng ánh xạ câu gốc / câu mới / đáp án mới.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "sinh-hoat-chuyen-mon",
+    "title": "Tổ chức sinh hoạt chuyên môn",
+    "description": "Chuẩn bị buổi sinh hoạt chuyên môn hoặc nghiên cứu bài học dựa trên minh chứng.",
+    "content": "# Tổ chức sinh hoạt chuyên môn\n\n## Khi sử dụng\n\nChuẩn bị buổi sinh hoạt chuyên môn hoặc nghiên cứu bài học dựa trên minh chứng.\n\n## Đầu vào\n\nMục tiêu buổi họp, bài dạy hoặc vấn đề, thành phần, thời gian và minh chứng đã có.\n\n## Thực hiện\n\n1. Xác định câu hỏi trọng tâm và chọn minh chứng về việc học. Thiết kế thứ tự trình bày và câu hỏi thảo luận.\n2. Phân vai điều phối, báo cáo, quan sát và thư ký. Ghi ý kiến theo chủ đề và bằng chứng thay vì cá nhân.\n3. Phân biệt đã thống nhất với nội dung còn tranh luận. Mỗi việc sau buổi họp có đầu mối, hạn và cách kiểm tra lại.\n\n## Đầu ra\n\nChương trình, câu hỏi điều phối, mẫu biên bản và bảng nhiệm vụ theo dõi.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "sinh-hoat-lop",
+    "title": "Tổ chức giờ sinh hoạt lớp",
+    "description": "Soạn hoạt động sinh hoạt lớp có tiếng nói học sinh và cam kết khả thi.",
+    "content": "# Tổ chức giờ sinh hoạt lớp\n\n## Khi sử dụng\n\nSoạn hoạt động sinh hoạt lớp có tiếng nói học sinh và cam kết khả thi.\n\n## Đầu vào\n\nTình hình lớp đã ẩn thông tin nhạy cảm, chủ đề, thời lượng và mục tiêu.\n\n## Thực hiện\n\n1. Chọn vấn đề trọng tâm bằng thông tin đã xác minh. Bố trí phần nhìn lại, thảo luận, giải pháp và cam kết.\n2. Xây tình huống phù hợp bối cảnh lớp. Dùng hoạt động lựa chọn hoặc phản hồi để học sinh tự nêu phương án.\n3. Tách trường hợp cá nhân cần trao đổi riêng. Chốt việc tuần tới theo người phụ trách, hạn và cách tự đánh giá.\n\n## Đầu ra\n\nKịch bản giờ sinh hoạt, câu hỏi dẫn dắt và bảng cam kết tuần tới.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "so-chu-nhiem",
+    "title": "Lập và rà soát sổ chủ nhiệm",
+    "description": "Hệ thống hóa dữ liệu lớp, theo dõi hỗ trợ học sinh và lập báo cáo chủ nhiệm.",
+    "content": "# Lập và rà soát sổ chủ nhiệm\n\n## Khi sử dụng\n\nHệ thống hóa dữ liệu lớp, theo dõi hỗ trợ học sinh và lập báo cáo chủ nhiệm.\n\n## Đầu vào\n\nDanh sách lớp có quyền truy cập, mốc ghi nhận và nội dung theo dõi.\n\n## Thực hiện\n\n1. Tách dữ liệu định danh, theo dõi định kỳ và ghi chú hỗ trợ. Dùng mã khi lập bản chia sẻ.\n2. Gắn ngày và nguồn cho từng ghi nhận. Với thay đổi lớp hoặc tình trạng, đối chiếu thời điểm hiệu lực.\n3. Phân biệt sự việc quan sát với nhận định. Nêu bước hỗ trợ cụ thể và người có trách nhiệm, tránh đưa thông tin cá nhân ra bản công khai.\n\n## Đầu ra\n\nBiểu theo dõi, danh sách việc đến hạn và bản tổng hợp đã lược thông tin cá nhân.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "cong-thuc-toan-hoa",
+    "title": "Trình bày công thức Toán và Hóa phổ thông",
+    "description": "Chuẩn hóa công thức và giải thích ký hiệu để đưa vào tài liệu giảng dạy.",
+    "content": "# Trình bày công thức Toán và Hóa phổ thông\n\n## Khi sử dụng\n\nChuẩn hóa công thức và giải thích ký hiệu để đưa vào tài liệu giảng dạy.\n\n## Đầu vào\n\nCông thức hoặc bài toán, khối lớp, yêu cầu định dạng và dữ kiện gốc.\n\n## Thực hiện\n\n1. Chọn chế độ Toán hay Hóa. Giữ ký hiệu, chỉ số, chiều mũi tên, đơn vị và điều kiện từ nguồn.\n2. Đối với Toán, kiểm miền xác định, dấu, đơn vị và phép biến đổi. Đối với phương trình Hóa phổ thông, đối chiếu bảo toàn nguyên tố và điện tích.\n3. Rà khả năng đọc ở định dạng đích, cung cấp LaTeX hoặc dạng văn bản thay thế phù hợp. Ghi riêng chỗ nguồn mơ hồ.\n\n## Đầu ra\n\nCông thức sạch, lời giải hoặc diễn giải ký hiệu, kèm ghi chú điểm đã chỉnh.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "so-do-day-hoc",
+    "title": "Thiết kế sơ đồ dạy học",
+    "description": "Chuyển quan hệ, quy trình hoặc khái niệm bài học thành sơ đồ đọc được.",
+    "content": "# Thiết kế sơ đồ dạy học\n\n## Khi sử dụng\n\nChuyển quan hệ, quy trình hoặc khái niệm bài học thành sơ đồ đọc được.\n\n## Đầu vào\n\nChủ đề, quan hệ cần thấy, cấp học và định dạng đầu ra mong muốn.\n\n## Thực hiện\n\n1. Chọn đúng kiểu sơ đồ theo quan hệ, ví dụ quy trình, phân cấp hoặc so sánh. Giữ một ý chính trên mỗi nút.\n2. Xếp nút theo trình tự logic, dùng nhãn mũi tên nêu rõ vai trò. Chia sơ đồ khi mật độ làm khó đọc.\n3. Đối chiếu từng nhánh với bài học, kiểm đọc trên màn hình nhỏ và cung cấp mô tả dạng văn bản.\n\n## Đầu ra\n\nSơ đồ dưới dạng mã Mermaid hoặc đặc tả vẽ, kèm mô tả đọc và câu hỏi khai thác.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "ve-hinh-giao-khoa",
+    "title": "Đặc tả hình minh họa giáo khoa",
+    "description": "Thiết kế hình hình học, khoa học hoặc kỹ thuật với nhãn và tỷ lệ có kiểm chứng.",
+    "content": "# Đặc tả hình minh họa giáo khoa\n\n## Khi sử dụng\n\nThiết kế hình hình học, khoa học hoặc kỹ thuật với nhãn và tỷ lệ có kiểm chứng.\n\n## Đầu vào\n\nDữ kiện, các điểm hoặc bộ phận cần thể hiện, đơn vị, định dạng và chuẩn chính xác.\n\n## Thực hiện\n\n1. Xác định loại hình, góc nhìn, tỷ lệ, ký hiệu và vị trí nhãn. Tách phần minh họa khỏi dữ kiện chính xác.\n2. Lập bảng tọa độ hoặc ràng buộc kích thước khi cần, ghi chú các cạnh, góc và bộ phận khuất.\n3. Kiểm mọi nhãn xuất hiện đúng và hình minh họa đủ đọc sau in đen trắng. Nếu dựng theo sơ đồ, ghi rõ trường hợp không theo tỷ lệ.\n\n## Đầu ra\n\nĐặc tả hình, bảng nhãn và mã vẽ hoặc hướng dẫn dựng khi được yêu cầu.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "tao-hoc-lieu-truc-quan",
+    "title": "Thiết kế học liệu trực quan",
+    "description": "Chuyển nội dung bài học thành infographic, bảng trực quan, bản đồ hoặc thẻ học.",
+    "content": "# Thiết kế học liệu trực quan\n\n## Khi sử dụng\n\nChuyển nội dung bài học thành infographic, bảng trực quan, bản đồ hoặc thẻ học.\n\n## Đầu vào\n\nNội dung đã duyệt, người học, kênh sử dụng và tài sản có thể dùng.\n\n## Thực hiện\n\n1. Chọn hình ảnh phù hợp với mục tiêu học tập. Rút chữ xuống ý cốt lõi, giữ nguyên số liệu và cách gọi chính thức.\n2. Thiết kế phân cấp tiêu đề, nhãn, nguồn và thứ tự đọc. Chọn kích thước chữ rõ để chiếu hoặc in.\n3. Soát chính tả tiếng Việt, tương phản, độ chính xác của hình và ghi nguồn. Cung cấp bản chữ riêng nếu hình cần tái tạo.\n\n## Đầu ra\n\nBố cục, nội dung hoàn chỉnh theo khối, mô tả hình và yêu cầu kiểm tra trước khi sử dụng.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "canvas-design",
+    "title": "Thiết kế ấn phẩm trực quan",
+    "description": "Lập bố cục poster, infographic hoặc bìa tài liệu theo kích thước và đối tượng cụ thể.",
+    "content": "# Thiết kế ấn phẩm trực quan\n\n## Khi sử dụng\n\nLập bố cục poster, infographic hoặc bìa tài liệu theo kích thước và đối tượng cụ thể.\n\n## Đầu vào\n\nNội dung cần đưa lên, kích thước, kênh xuất bản, hình ảnh và nhận diện được phép dùng.\n\n## Thực hiện\n\n1. Ưu tiên tiêu đề, thông tin cần đọc trước và chi tiết phụ. Chọn lưới, vùng an toàn và bố cục phù hợp tỷ lệ.\n2. Mô tả màu, kiểu chữ, khoảng trắng cùng vị trí ảnh. Tách lớp chữ nếu ảnh tạo sinh có nguy cơ sai tiếng Việt.\n3. Kiểm thứ tự đọc, khả năng in, tương phản, cắt xén và nguyên văn tên người hoặc đơn vị.\n\n## Đầu ra\n\nĐặc tả bố cục theo khối, bảng chữ, mô tả hình và thông số xuất bản.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "academic-pptx",
+    "title": "Thiết kế bài trình bày học thuật",
+    "description": "Soạn nội dung slide nghiên cứu, tập huấn hoặc chuyên đề có bằng chứng rõ.",
+    "content": "# Thiết kế bài trình bày học thuật\n\n## Khi sử dụng\n\nSoạn nội dung slide nghiên cứu, tập huấn hoặc chuyên đề có bằng chứng rõ.\n\n## Đầu vào\n\nChủ đề, người nghe, thời lượng, tài liệu nguồn và mục tiêu trình bày.\n\n## Thực hiện\n\n1. Tổ chức mạch vấn đề, bằng chứng, phương pháp, kết quả và ý nghĩa theo loại buổi trình bày.\n2. Mỗi slide có một thông điệp. Chọn biểu đồ cho dữ liệu phù hợp, nêu đơn vị, mẫu số, giai đoạn và nguồn.\n3. Tách lời nói khỏi chữ trên slide. Kiểm tính nhất quán của số liệu và đánh dấu luận điểm còn thiếu trích dẫn.\n\n## Đầu ra\n\nBảng Slide / Mục đích / Nội dung / Hình hoặc dữ liệu / Lời trình bày / Nguồn.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "slides",
+    "title": "Rà và chỉnh bản trình chiếu",
+    "description": "Lập danh sách thay đổi trên bài trình chiếu đang có theo yêu cầu cụ thể.",
+    "content": "# Rà và chỉnh bản trình chiếu\n\n## Khi sử dụng\n\nLập danh sách thay đổi trên bài trình chiếu đang có theo yêu cầu cụ thể.\n\n## Đầu vào\n\nTệp hoặc nội dung từng slide, thay đổi cần làm và những thành phần cần giữ.\n\n## Thực hiện\n\n1. Kiểm kê slide theo số và chủ đề. Xác định thay đổi về nội dung, thứ tự hoặc kỹ thuật trình bày.\n2. Viết nội dung thay thế tại đúng slide. Bảo toàn chú thích, số liệu, ghi chú và định danh tác giả đã có.\n3. Rà quy chiếu giữa slide, độ dài, độ tương phản và phần dễ bị mất khi xuất tệp. Chỉ xác nhận sửa tệp khi có sản phẩm thực tế.\n\n## Đầu ra\n\nBảng Slide / Thay đổi / Lý do / Nội dung thay thế và danh sách cần xác nhận.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "soan-bai-trinh-chieu",
+    "title": "Soạn nội dung bài trình chiếu dạy học",
+    "description": "Lập slide dạy học theo diễn biến tiết học và nhiệm vụ của học sinh.",
+    "content": "# Soạn nội dung bài trình chiếu dạy học\n\n## Khi sử dụng\n\nLập slide dạy học theo diễn biến tiết học và nhiệm vụ của học sinh.\n\n## Đầu vào\n\nMôn, lớp, chủ đề, thời lượng, mục tiêu và nội dung bài dạy.\n\n## Thực hiện\n\n1. Chọn mạch khởi động, hình thành kiến thức, luyện tập và vận dụng theo điều kiện bài. Gắn từng slide với một hành động học.\n2. Viết chữ trình chiếu ngắn, câu hỏi giao nhiệm vụ, thời gian làm và lời dẫn giáo viên. Tách slide đáp án nếu cần.\n3. Rà tổng thời lượng, trình tự hiện đáp án và phương án khi mất mạng. Ghi rõ ảnh hoặc dữ liệu nào cần chuẩn bị.\n\n## Đầu ra\n\nBảng Slide / Chữ hiện trên màn hình / Hoạt động / Lời dẫn / Thời lượng.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "thiet-ke-trinh-chieu",
+    "title": "Thiết kế giao diện trình chiếu",
+    "description": "Tạo hệ thống bố cục và hình ảnh nhất quán cho bài trình chiếu đã có kịch bản.",
+    "content": "# Thiết kế giao diện trình chiếu\n\n## Khi sử dụng\n\nTạo hệ thống bố cục và hình ảnh nhất quán cho bài trình chiếu đã có kịch bản.\n\n## Đầu vào\n\nDàn ý, loại màn hình, nền tảng tạo slide, logo và ảnh được phép sử dụng.\n\n## Thực hiện\n\n1. Chọn tỷ lệ, lưới, cỡ chữ, kiểu tiêu đề và bảng màu theo điều kiện phòng chiếu.\n2. Tạo bố cục slide mở, nội dung, dữ liệu, hoạt động và kết thúc. Mỗi bố cục có quy tắc đặt ảnh và giới hạn chữ.\n3. Kiểm tỷ lệ tương phản, chữ ở khoảng cách xa, khả năng tiếp cận và nguồn ảnh. Tiết chế chuyển động ở nội dung học tập.\n\n## Đầu ra\n\nBộ hướng dẫn thiết kế, danh sách bố cục mẫu và bảng phân bổ bố cục theo slide.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "dao-dien-video",
+    "title": "Lập kịch bản và phân cảnh video",
+    "description": "Biến chủ đề giáo dục hoặc truyền thông thành kế hoạch quay và dựng có thời lượng rõ.",
+    "content": "# Lập kịch bản và phân cảnh video\n\n## Khi sử dụng\n\nBiến chủ đề giáo dục hoặc truyền thông thành kế hoạch quay và dựng có thời lượng rõ.\n\n## Đầu vào\n\nThông điệp, người xem, thời lượng, kênh đăng, hình ảnh và tư liệu được phép dùng.\n\n## Thực hiện\n\n1. Xây mở đầu, diễn biến và kết thúc. Viết lời đọc phù hợp tốc độ và gắn với thời lượng.\n2. Mỗi cảnh có cỡ cảnh, hình ảnh, âm thanh, chữ màn hình, nguồn tư liệu và chuyển cảnh cần thiết.\n3. Rà quyền sử dụng, lỗi địa danh hoặc tên, phụ đề và phương án thay thế cảnh khó quay.\n\n## Đầu ra\n\nBảng thời mã / hình / lời và âm thanh / chữ / tư liệu, kèm danh sách cảnh quay.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  },
+  {
+    "id": "video-di-tich-tri-an",
+    "title": "Làm kịch bản video di tích và tri ân",
+    "description": "Soạn kịch bản giới thiệu di tích hoặc nhân vật lịch sử với nguồn và giọng điệu phù hợp.",
+    "content": "# Làm kịch bản video di tích và tri ân\n\n## Khi sử dụng\n\nSoạn kịch bản giới thiệu di tích hoặc nhân vật lịch sử với nguồn và giọng điệu phù hợp.\n\n## Đầu vào\n\nTên địa danh, vùng hành chính, chủ đề tri ân, tư liệu, nguồn và đối tượng người xem.\n\n## Thực hiện\n\n1. Kiểm tra tên địa danh hiện hành và tên trong tư liệu lịch sử. Phân biệt sự kiện xác minh được với lời kể hoặc truyền thuyết.\n2. Xây mạch từ địa điểm, câu chuyện và ý nghĩa đến hoạt động gìn giữ. Bảo toàn tên, thời gian và nguồn trích.\n3. Rà tính trang trọng, quyền sử dụng tư liệu và ảnh có người. Đặt chú thích cho hình tái dựng và ảnh lưu trữ.\n\n## Đầu ra\n\nKịch bản lời bình, phân cảnh, chú thích nguồn và danh sách tư liệu còn cần bổ sung.\n\n## Kiểm tra trước khi trả\n\nGiữ đúng tên, mốc thời gian và dữ kiện nguồn. Đánh dấu phần còn thiếu. Xác nhận thao tác bên ngoài bằng kết quả có thể kiểm tra."
+  }
+]

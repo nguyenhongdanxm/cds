@@ -3,12 +3,21 @@ require_once __DIR__.'/includes/auth.php';
 require_once __DIR__.'/includes/ai_service.php';
 require_once __DIR__.'/includes/ai_document_templates.php';
 require_once __DIR__.'/includes/trolyai_workspace_jobs.php';
+require_once __DIR__.'/includes/trolyai_workspace_catalog.php';
 require_module('trolyai','view');
 $user=(array)(current_user()??[]);
 $isAdmin=($user['role']??'')==='admin';
 $assistants=cds_ai_assistants();
 header('Cache-Control: no-store, private');
 $available=array_filter($assistants, static fn($a)=>can_perm((string)$a['permission']));
+$builtinSkills=$available ? cds_tw_builtin_skills($available) : [];
+$skillLauncher=[
+    'so-gd-cds-tao-van-ban'=>'bi-file-earmark-word',
+    'the-thuc-van-ban-theo-nd30'=>'bi-file-check',
+    'soan-ke-hoach-bai-day'=>'bi-mortarboard',
+    'ra-de-kiem-tra'=>'bi-ui-checks-grid',
+];
+
 if(empty($_SESSION['ai_csrf']))$_SESSION['ai_csrf']=bin2hex(random_bytes(24));
 if(empty($_SESSION['trolyai_workspace_csrf']))$_SESSION['trolyai_workspace_csrf']=bin2hex(random_bytes(24));
 $settings=cds_ai_settings();
@@ -20,17 +29,17 @@ $workerReady=cds_tw_worker_ready() && !empty($settings['enabled']);
 $requestedAssistant=is_string($_GET['assistant']??null)?$_GET['assistant']:'';
 $navigation=[
     ['chat','bi-chat-left-dots','Trợ lý AI'],
+    ['skills','bi-grid','Kho kỹ năng'],
     ['tasks','bi-kanban','Công việc'],
     ['notes','bi-journal-text','Ghi chú & tài liệu'],
     ['history','bi-clock-history','Lịch sử hội thoại'],
     ['jobs','bi-hourglass-split','Tác vụ nền'],
     ['connections','bi-plug','Kết nối tài khoản'],
-    ['skills','bi-grid','Kho kỹ năng'],
 ];
 ?><!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="same-origin"><title>TrolyAI Workspace – <?=e(SCHOOL_SHORT)?></title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link href="<?=e(BASE_URL)?>assets/trolyai-workspace.css?v=20261202-3" rel="stylesheet"></head>
+<link href="<?=e(BASE_URL)?>assets/trolyai-workspace.css?v=20261203-1" rel="stylesheet"></head>
 <body class="tw-body">
 <div class="tw-layout">
 <aside class="tw-sidebar" aria-label="Điều hướng TrolyAI">
@@ -40,7 +49,6 @@ $navigation=[
 </nav></div>
 <div class="tw-side-bottom">
 <a href="<?=e(BASE_URL)?>"><i class="bi bi-grid"></i> Quay lại CDS</a>
-<a href="<?=e(BASE_URL)?>trolyai_legacy.php"><i class="bi bi-gear"></i> Giao diện và mẫu cũ</a>
 <?php if($isAdmin):?><a href="<?=e(BASE_URL)?>trolyai_legacy.php?settings=1"><i class="bi bi-cpu"></i> Cài đặt mô hình AI</a><?php endif;?>
 </div>
 </aside>
@@ -48,15 +56,19 @@ $navigation=[
 <div class="tw-top"><div class="tw-crumb">CDS / <strong>TrolyAI Workspace</strong></div><div class="tw-pill"><i class="bi bi-shield-check"></i> Đăng nhập chung CDS · <?=e((string)($user['name']??$user['full_name']??$user['username']??'Người dùng'))?></div></div>
 <?php show_flash();?>
 <section id="tw-panel-chat" class="tw-panel active" aria-label="Trợ lý AI">
-<div class="tw-hero"><div><h1>Hôm nay bạn muốn làm gì?</h1><p>Giao việc cho trợ lý AI, soạn văn bản, phân tích dữ liệu CDS và quản lý tài liệu trong một không gian thống nhất.</p></div><i class="bi bi-stars tw-hero-icon"></i></div>
+<div class="tw-hero"><div>
+<h1>Trợ lý công việc nhà trường</h1>
+<p>Soạn văn bản, chuẩn bị bài dạy và xử lý hồ sơ bằng kỹ năng theo từng nghiệp vụ.</p>
+</div><?php if($builtinSkills): ?><button class="tw-ghost" type="button" data-open-tab="skills">Mở kho <?=count($builtinSkills)?> kỹ năng</button><?php endif; ?></div>
+<?php if($available): ?>
 <div class="tw-grid">
-<button class="tw-quick" type="button" data-quick="vanban" data-task="draft"><i class="bi bi-file-earmark-word"></i><strong>Soạn văn bản</strong><span>Tạo kế hoạch, báo cáo, công văn</span></button>
-<button class="tw-quick" type="button" data-quick="vanban" data-task="standardize"><i class="bi bi-file-check"></i><strong>Chuẩn hóa Nghị định 30</strong><span>Rà soát thể thức và nội dung</span></button>
-<button class="tw-quick" type="button" data-quick="dulieu" data-task="ask"><i class="bi bi-bar-chart-line"></i><strong>Phân tích dữ liệu CDS</strong><span>Theo quyền tài khoản và thời gian</span></button>
-<button class="tw-quick" type="button" data-quick="phaply"><i class="bi bi-bank"></i><strong>Pháp lý giáo dục</strong><span>Đối chiếu các văn bản được cung cấp</span></button>
-<button class="tw-quick" type="button" data-quick="dayhoc"><i class="bi bi-mortarboard"></i><strong>Giảng dạy</strong><span>Kế hoạch bài dạy và câu hỏi</span></button>
-<?php if($available): ?><button class="tw-quick" type="button" data-open-tab="tasks"><i class="bi bi-kanban"></i><strong>Quản lý công việc</strong><span>Ghi việc cần làm và đánh dấu hoàn thành</span></button><?php endif;?>
+<?php foreach($skillLauncher as $id=>$icon): $skill=$builtinSkills[$id]; if($skill['assistant']==='') continue; ?>
+<button class="tw-quick" type="button" data-builtin-skill="<?=e($id)?>"><i class="bi <?=e($icon)?>" aria-hidden="true"></i><strong><?=e($skill['title'])?></strong><span><?=e($skill['description'])?></span></button>
+<?php endforeach; ?>
+<?php if(isset($available['dulieu'])): ?><button class="tw-quick" type="button" data-quick="dulieu" data-task="ask"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><strong>Phân tích dữ liệu CDS</strong><span>Tra cứu theo nguồn, lớp và thời gian</span></button><?php endif; ?>
+<button class="tw-quick" type="button" data-open-tab="tasks"><i class="bi bi-kanban" aria-hidden="true"></i><strong>Quản lý công việc</strong><span>Theo dõi thời hạn và tiến độ xử lý</span></button>
 </div>
+<?php endif; ?>
 <?php if(!$available):?><div class="tw-alert">Tài khoản chưa được cấp quyền sử dụng trợ lý AI. Hãy liên hệ quản trị CDS.</div><?php else:?>
 <div class="tw-work"><div class="tw-card"><div class="tw-card-head"><h2><i class="bi bi-chat-square-dots"></i> Giao nhiệm vụ cho AI</h2><span class="tw-tag"><?=!empty($settings['enabled'])?'Đã bật hệ thống AI':'AI chưa bật'?></span></div><div class="tw-card-body">
 <div class="tw-field"><span>Trợ lý</span><select id="aiAssistant"><?php foreach($available as $key=>$a):?><option value="<?=e($key)?>" <?=$key===$requestedAssistant?'selected':''?>><?=e($a['title'])?></option><?php endforeach;?></select></div>
@@ -142,10 +154,28 @@ $navigation=[
 <div class="tw-integration"><i class="bi bi-cpu"></i><div><h3>Nền tảng AI</h3><p>Cấu hình nhà cung cấp và mô hình AI được tái sử dụng từ CDS.</p><span class="tw-tag ready">Sử dụng API hiện có</span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>trolyai_legacy.php?settings=1">Thiết lập API</a></p><?php endif;?></div></div>
 </div>
 </section>
+<?php if($available): ?>
 <section id="tw-panel-skills" class="tw-panel" aria-label="Kho kỹ năng">
-<h1 class="tw-section-title">Kho kỹ năng</h1>
-<div class="tw-grid"><?php foreach($available as $key=>$a):?><button type="button" class="tw-quick" data-quick="<?=e($key)?>"><i class="bi <?=e($a['icon'])?>"></i><strong><?=e($a['title'])?></strong><span><?=e($a['description'])?></span></button><?php endforeach;?></div>
-<?php if ($available): ?>
+<div class="tw-skills-header"><div><h1 class="tw-section-title">Kho kỹ năng nhà trường</h1><p class="tw-section-sub">Chọn một kỹ năng để nạp quy trình vào yêu cầu gửi cho trợ lý AI.</p></div><button class="tw-ghost" type="button" data-open-tab="chat">Về trợ lý AI</button></div>
+<div class="tw-card tw-skill-controls">
+<label class="tw-field"><span>Tìm kỹ năng</span><input id="tw-builtin-search" type="search" placeholder="Ví dụ Nghị định 30, ra đề, iOffice"></label>
+<label class="tw-field"><span>Nhóm nghiệp vụ</span><select id="tw-builtin-group"><option value="">Tất cả</option><?php foreach(cds_tw_skill_groups() as $id=>$label): ?><option value="<?=e($id)?>"><?=e($label)?></option><?php endforeach; ?></select></label>
+<p id="tw-builtin-count" class="tw-section-sub" role="status"><?=count($builtinSkills)?> kỹ năng</p>
+</div>
+<div id="tw-builtin-list" class="tw-skill-grid">
+<?php foreach($builtinSkills as $id=>$skill): ?>
+<article class="tw-card tw-skill-card" data-skill-card="<?=e($id)?>">
+<span class="tw-skill-group"><?=e($skill['group_label'])?></span>
+<h2><?=e($skill['title'])?></h2>
+<p><?=e($skill['description'])?></p>
+<details><summary>Xem quy trình</summary><div class="tw-skill-content"><?=e($skill['content'])?></div></details>
+<button class="tw-ghost" type="button" data-builtin-skill="<?=e($id)?>"<?= $skill['assistant'] === '' ? ' disabled' : '' ?>><?= $skill['assistant'] === '' ? 'Cần quyền trợ lý phù hợp' : 'Dùng cho AI' ?></button>
+</article>
+<?php endforeach; ?>
+</div>
+<p id="tw-builtin-empty" class="tw-section-sub" hidden>Không tìm thấy kỹ năng phù hợp.</p>
+<details class="tw-card tw-personal-skills" id="tw-personal-skills">
+<summary>Kỹ năng cá nhân · Tạo và nhập thêm</summary>
 <div class="tw-work"><div class="tw-card"><div class="tw-card-body">
 <form id="tw-skill-form">
 <label class="tw-field"><span>Tên kỹ năng cá nhân</span><input required maxlength="180" name="title"></label>
@@ -157,13 +187,15 @@ $navigation=[
 <button class="tw-ghost">Nhập kỹ năng</button>
 </form></div></div>
 <div class="tw-card"><div class="tw-card-body"><div id="tw-skill-list" class="tw-list"></div></div></div></div>
-<?php endif;?>
+</details>
 </section>
+<?php endif; ?>
 </main></div>
 <script>window.CDS_TROLYAI={
 today:<?=json_encode((new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('Y-m-d'))?>,
 aiCsrf:<?=json_encode((string)$_SESSION['ai_csrf'])?>,
 workspaceCsrf:<?=json_encode((string)$_SESSION['trolyai_workspace_csrf'])?>,
+builtinSkills:<?=json_encode(array_map(static fn($skill)=>array_intersect_key($skill, array_flip(['title','description','group','group_label','assistant','task'])), $builtinSkills), JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>,
 assistants:<?=json_encode(array_map(static fn($a)=>['tasks'=>$a['task_labels']], $available),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>
-};</script><script src="<?=e(BASE_URL)?>assets/trolyai-workspace.js?v=20261202-3"></script>
+};</script><script src="<?=e(BASE_URL)?>assets/trolyai-workspace.js?v=20261203-1"></script>
 </body></html>

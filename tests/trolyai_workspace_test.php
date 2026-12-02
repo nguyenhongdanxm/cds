@@ -7,9 +7,22 @@ define('DATA_PATH',$base);
 require __DIR__.'/../includes/trolyai_workspace_store.php';
 require __DIR__.'/../includes/trolyai_workspace_skill.php';
 require __DIR__.'/../includes/trolyai_workspace_csv.php';
+require __DIR__.'/../includes/trolyai_workspace_catalog.php';
 function ensure($bool,$reason){if(!$bool)throw new RuntimeException($reason);}
 function fails(callable $test){try{$test();}catch(InvalidArgumentException $e){return;}throw new RuntimeException('Expected invalid argument.');}
 try{
+    $catalog=cds_tw_builtin_skills(cds_ai_assistants());
+    ensure(count($catalog)===38,'All 38 included skills have unique IDs');
+    $groups=[];
+    foreach($catalog as $id=>$entry){
+        ensure($entry['id']===$id && $entry['assistant']!=='' && $entry['task']!=='','Every skill has a supported route');
+        ensure(cds_tw_content_fields($entry,6000)['title']===$entry['title'],'Catalog content meets Workspace limits');
+        $groups[$entry['group']]=($groups[$entry['group']]??0)+1;
+    }
+    ensure($groups===['chung'=>7,'can-bo'=>11,'giao-vien'=>20],'Preserve the three groups from the skill package');
+    ensure($catalog['the-thuc-van-ban-theo-nd30']['task']==='standardize','Route administrative formatting correctly');
+    $teachers=cds_tw_builtin_skills(array_intersect_key(cds_ai_assistants(),['dayhoc'=>true]));
+    ensure($teachers['soan-ke-hoach-bai-day']['assistant']==='dayhoc' && $teachers['the-thuc-van-ban-theo-nd30']['assistant']==='','Skill routing respects the granted assistants');
     $userA=['id'=>'alpha'];$userB=['id'=>'beta'];
     $empty=cds_tw_run($userA,'list',[]);
     ensure(count($empty['tasks'])===0&&count($empty['notes'])===0,'Empty initial state');

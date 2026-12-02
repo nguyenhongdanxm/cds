@@ -18,7 +18,7 @@
   const speak = byId('tw-speak');
   const template = byId('aiTemplate');
   const today = config.today;
-  const workspaceTabs = new Set(['tasks', 'notes', 'history', 'jobs', 'skills']);
+  const workspaceTabs = new Set(['tasks', 'notes', 'history', 'jobs']);
   const queueJob = byId('tw-queue-job');
   const backgroundAssistants = new Set(['vanban', 'phaply', 'dayhoc']);
   let activeTab = 'chat';
@@ -111,6 +111,45 @@
       clearContext();
       configure(button.dataset.task);
       input.focus();
+    });
+  });
+
+  const personalSkills = byId('tw-personal-skills');
+  personalSkills?.addEventListener('toggle', () => {
+    if (personalSkills.open) mutate('list');
+  });
+  const skillSearch = byId('tw-builtin-search');
+  const skillGroup = byId('tw-builtin-group');
+  const skillCards = Array.from(document.querySelectorAll('[data-skill-card]'));
+  const searchKey = (value) => value.toLowerCase().replace(/đ/g, 'd')
+    .normalize('NFD').replace(/\p{M}/gu, '');
+
+  function filterSkills() {
+    const terms = searchKey(skillSearch.value).trim().split(/\s+/);
+    let visible = 0;
+    for (const card of skillCards) {
+      const id = card.dataset.skillCard;
+      const skill = config.builtinSkills[id];
+      const searchable = searchKey([id, skill.title, skill.description, skill.group_label].join(' '));
+      card.hidden = Boolean(skillGroup.value && skill.group !== skillGroup.value)
+        || !terms.every((term) => searchable.includes(term));
+      if (!card.hidden) visible++;
+    }
+    byId('tw-builtin-count').textContent = visible + ' kỹ năng';
+    byId('tw-builtin-empty').hidden = visible > 0;
+  }
+
+  skillSearch?.addEventListener('input', filterSkills);
+  skillGroup?.addEventListener('change', filterSkills);
+  document.querySelectorAll('[data-builtin-skill]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const id = button.dataset.builtinSkill;
+      const skill = config.builtinSkills[id];
+      const card = skillCards.find((item) => item.dataset.skillCard === id);
+      if (!assistant || !Object.hasOwn(config.assistants, skill.assistant) || !card) return;
+      assistant.value = skill.assistant;
+      configure(skill.task);
+      useContext(skill.title, card.querySelector('.tw-skill-content').textContent);
     });
   });
 
