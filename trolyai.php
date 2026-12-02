@@ -16,13 +16,14 @@ $navigation=[
     ['chat','bi-chat-left-dots','Trợ lý AI'],
     ['tasks','bi-kanban','Công việc'],
     ['notes','bi-journal-text','Ghi chú & bộ nhớ'],
+    ['history','bi-clock-history','Lịch sử hội thoại'],
     ['connections','bi-plug','Kết nối tài khoản'],
     ['skills','bi-grid','Kho kỹ năng'],
 ];
 ?><!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="same-origin"><title>TrolyAI Workspace – <?=e(SCHOOL_SHORT)?></title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link href="<?=e(BASE_URL)?>assets/trolyai-workspace.css?v=20261202" rel="stylesheet"></head>
+<link href="<?=e(BASE_URL)?>assets/trolyai-workspace.css?v=20261202-2" rel="stylesheet"></head>
 <body class="tw-body">
 <div class="tw-layout">
 <aside class="tw-sidebar" aria-label="Điều hướng TrolyAI">
@@ -67,7 +68,7 @@ $navigation=[
 <label class="tw-field" id="tw-files-wrap"><span>Tệp tham chiếu (DOCX, TXT, MD)</span><input type="file" id="aiReferenceFiles" multiple accept=".docx,.txt,.md"></label>
 <div class="tw-row"><button class="tw-action" id="aiSubmit" type="button"><i class="bi bi-stars"></i> Thực hiện</button><span id="aiStatus" class="tw-help" role="status"></span></div>
 </div></div>
-<div class="tw-card"><div class="tw-card-head"><h2><i class="bi bi-file-text"></i> Kết quả</h2><div class="tw-row"><button id="aiCopy" type="button" class="tw-ghost" disabled>Sao chép</button><button id="aiDownload" type="button" class="tw-ghost" disabled>Tải Word</button></div></div>
+<div class="tw-card"><div class="tw-card-head"><h2><i class="bi bi-file-text"></i> Kết quả</h2><div class="tw-row"><button id="tw-save-result" type="button" class="tw-ghost" disabled>Lưu lịch sử</button><button id="aiCopy" type="button" class="tw-ghost" disabled>Sao chép</button><button id="aiDownload" type="button" class="tw-ghost" disabled>Tải Word</button></div></div>
 <div class="tw-output empty" id="aiResult"><div><i class="bi bi-chat-left-text" style="font-size:35px"></i><p>Kết quả sẽ xuất hiện ở đây. Vui lòng kiểm tra trước khi sử dụng.</p></div></div></div>
 </div>
 <?php endif;?>
@@ -77,9 +78,10 @@ $navigation=[
 <div class="tw-card"><div class="tw-card-body"><form id="tw-task-form" class="tw-row"><input id="tw-task-title" maxlength="180" required placeholder="Nhập công việc cần thực hiện..." aria-label="Công việc mới" style="flex:1;min-width:180px;padding:12px;border:1px solid #cbd5e1;border-radius:10px"><button class="tw-action">Thêm công việc</button></form><div class="tw-list" id="tw-task-list" style="margin-top:18px"></div></div></div>
 </section>
 <section id="tw-panel-notes" class="tw-panel" aria-label="Ghi chú">
-<h1 class="tw-section-title">Ghi chú & bộ nhớ cá nhân</h1><p class="tw-section-sub">Lưu ghi chú của riêng anh/chị. Chưa tự động đưa ghi chú vào ngữ cảnh của mô hình AI.</p>
+<h1 class="tw-section-title">Ghi chú & bộ nhớ cá nhân</h1><p class="tw-section-sub">Lưu ghi chú của riêng anh/chị. Có thể chọn từng ghi chú để đưa vào yêu cầu AI.</p>
 <div class="tw-work"><div class="tw-card"><div class="tw-card-head"><h2>Ghi chú mới</h2></div><div class="tw-card-body"><form id="tw-note-form"><label class="tw-field"><span>Tiêu đề</span><input required maxlength="180" id="tw-note-title"></label><label class="tw-field"><span>Nội dung</span><textarea required maxlength="12000" id="tw-note-body"></textarea></label><button class="tw-action">Lưu ghi chú</button></form></div></div><div class="tw-card"><div class="tw-card-head"><h2>Ghi chú đã lưu</h2></div><div class="tw-card-body"><div id="tw-note-list" class="tw-list"></div></div></div></div>
 </section>
+<section id="tw-panel-history" class="tw-panel"><h1 class="tw-section-title">Lịch sử hội thoại</h1><p class="tw-section-sub">Lưu tối đa 15 kết quả theo tài khoản khi bạn chủ động chọn lưu.</p><div class="tw-card"><div class="tw-card-body"><div id="tw-history-list" class="tw-list"></div></div></div></section>
 <section id="tw-panel-connections" class="tw-panel" aria-label="Kết nối">
 <h1 class="tw-section-title">Kết nối & ủy quyền</h1><p class="tw-section-sub">Chỉ hiển thị chức năng đã được phát triển. Cấu hình không đồng nghĩa với kết nối thành công.</p>
 <div class="tw-grid">
@@ -98,5 +100,5 @@ $navigation=[
 aiCsrf:<?=json_encode((string)$_SESSION['ai_csrf'])?>,
 workspaceCsrf:<?=json_encode((string)$_SESSION['trolyai_workspace_csrf'])?>,
 assistants:<?=json_encode(array_map(static fn($a)=>['tasks'=>$a['task_labels']], $available),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>
-};</script><script src="<?=e(BASE_URL)?>assets/trolyai-workspace.js?v=20261202"></script>
+};</script><script src="<?=e(BASE_URL)?>assets/trolyai-workspace.js?v=20261202-2"></script>
 </body></html>
