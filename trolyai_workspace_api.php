@@ -52,6 +52,20 @@ if (!$allowed || !can_module('trolyai', 'view')) {
 session_write_close();
 try {
     $action = is_string($request['action'] ?? null) ? $request['action'] : '';
+    if (str_starts_with($action, 'job.')) {
+        if (!in_array($action, ['job.create', 'job.cancel', 'job.delete'], true)) {
+            throw new InvalidArgumentException('Tác vụ chạy nền không hợp lệ.');
+        }
+        if ($action === 'job.create') {
+            $job = cds_tw_job_request($request);
+            if (!can_perm(cds_ai_assistants()[$job['assistant']]['permission']) || ($user['role'] ?? '') === 'viewer') {
+                cds_tw_respond(403, ['ok' => false, 'message' => 'Chưa được cấp quyền cho trợ lý đã chọn.']);
+            }
+            if (!cds_tw_worker_ready() || empty(cds_ai_settings()['enabled'])) {
+                cds_tw_respond(503, ['ok' => false, 'message' => 'Dịch vụ chạy nền hoặc hệ thống AI chưa sẵn sàng.']);
+            }
+        }
+    }
     if ($action === 'document.publish' && !$isUpload) {
         if (($user['role'] ?? '') !== 'admin' || !can_perm('ai.vanban')) {
             cds_tw_respond(403, ['ok' => false, 'message' => 'Chỉ quản trị viên được gửi tài liệu vào Drive dùng chung.']);

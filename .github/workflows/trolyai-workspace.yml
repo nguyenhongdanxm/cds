@@ -8,6 +8,7 @@ on:
       - 'includes/trolyai_workspace_*.php'
       - 'ai_document_download.php'
       - 'ai_api.php'
+      - 'bin/trolyai-worker.php'
       - 'assets/trolyai-workspace.js'
       - 'assets/trolyai-workspace.css'
       - 'tests/trolyai_workspace_*'
@@ -37,6 +38,7 @@ jobs:
           php -l ai_document_download.php
           for file in includes/trolyai_workspace_*.php; do php -l "$file"; done
           php -l tools/deploy_cds.php
+          php -l bin/trolyai-worker.php
           node --check assets/trolyai-workspace.js
       - name: User isolation and storage regression tests
         run: php tests/trolyai_workspace_test.php

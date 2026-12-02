@@ -2,6 +2,7 @@
 require_once __DIR__.'/includes/auth.php';
 require_once __DIR__.'/includes/ai_service.php';
 require_once __DIR__.'/includes/ai_document_templates.php';
+require_once __DIR__.'/includes/trolyai_workspace_jobs.php';
 require_module('trolyai','view');
 $user=(array)(current_user()??[]);
 $isAdmin=($user['role']??'')==='admin';
@@ -15,12 +16,14 @@ $providers=cds_ai_active_providers($settings);
 $templateList=cds_ai_selectable_templates();
 $drive=cds_drive_settings();
 $canPublishDoc=$isAdmin && isset($available['vanban']) && !empty($drive['enabled']) && cds_drive_folder('documents',$drive)!=='';
+$workerReady=cds_tw_worker_ready() && !empty($settings['enabled']);
 $requestedAssistant=is_string($_GET['assistant']??null)?$_GET['assistant']:'';
 $navigation=[
     ['chat','bi-chat-left-dots','Trợ lý AI'],
     ['tasks','bi-kanban','Công việc'],
     ['notes','bi-journal-text','Ghi chú & tài liệu'],
     ['history','bi-clock-history','Lịch sử hội thoại'],
+    ['jobs','bi-hourglass-split','Tác vụ nền'],
     ['connections','bi-plug','Kết nối tài khoản'],
     ['skills','bi-grid','Kho kỹ năng'],
 ];
@@ -33,7 +36,7 @@ $navigation=[
 <aside class="tw-sidebar" aria-label="Điều hướng TrolyAI">
 <a class="tw-logo" href="<?=e(BASE_URL)?>trolyai.php"><i class="bi bi-stars"></i><span><strong>TrolyAI</strong><small>Không gian làm việc AI · CDS</small></span></a>
 <div><div class="tw-label">KHÔNG GIAN LÀM VIỆC</div><nav class="tw-side-nav">
-<?php foreach($navigation as $n): if(!$available && in_array($n[0], ['tasks','notes','history','skills'], true)) continue; ?><button type="button" class="tw-nav<?=$n[0]==='chat'?' active':''?>" data-tab="<?=e($n[0])?>" aria-controls="tw-panel-<?=e($n[0])?>"><i class="bi <?=e($n[1])?>"></i><?=e($n[2])?></button><?php endforeach;?>
+<?php foreach($navigation as $n): if(!$available && in_array($n[0], ['tasks','notes','history','jobs','skills'], true)) continue; ?><button type="button" class="tw-nav<?=$n[0]==='chat'?' active':''?>" data-tab="<?=e($n[0])?>" aria-controls="tw-panel-<?=e($n[0])?>"><i class="bi <?=e($n[1])?>"></i><?=e($n[2])?></button><?php endforeach;?>
 </nav></div>
 <div class="tw-side-bottom">
 <a href="<?=e(BASE_URL)?>"><i class="bi bi-grid"></i> Quay lại CDS</a>
@@ -71,7 +74,7 @@ $navigation=[
 <label class="tw-field" id="tw-source-wrap"><span>Văn bản chính (DOCX, TXT, MD; tối đa 8 MB)</span><input type="file" id="aiSourceFile" accept=".docx,.txt,.md"></label>
 <label class="tw-field" id="tw-files-wrap"><span>Tệp tham chiếu (DOCX, TXT, MD)</span><input type="file" id="aiReferenceFiles" multiple accept=".docx,.txt,.md"></label>
 <div id="tw-context" class="tw-info" hidden><span id="tw-context-label"></span> <button class="tw-ghost" type="button" id="tw-clear-context">Bỏ ngữ cảnh</button></div>
-<div class="tw-row"><button id="tw-dictate" class="tw-ghost" type="button" hidden>Nhập giọng nói</button><button class="tw-action" id="aiSubmit" type="button"><i class="bi bi-stars"></i> Thực hiện</button><span id="aiStatus" class="tw-help" role="status"></span></div>
+<div class="tw-row"><button id="tw-dictate" class="tw-ghost" type="button" hidden>Nhập giọng nói</button><button class="tw-action" id="aiSubmit" type="button"><i class="bi bi-stars"></i> Thực hiện</button><?php if($workerReady): ?><button id="tw-queue-job" type="button" class="tw-ghost" hidden>Chạy nền</button><?php endif; ?><span id="aiStatus" class="tw-help" role="status"></span></div>
 </div></div>
 <div class="tw-card"><div class="tw-card-head"><h2><i class="bi bi-file-text"></i> Kết quả</h2><div class="tw-row"><button id="tw-follow-up" type="button" class="tw-ghost" disabled>Hỏi tiếp</button><button id="tw-save-result" type="button" class="tw-ghost" disabled>Lưu lịch sử</button><button id="tw-save-note" type="button" class="tw-ghost" disabled>Lưu tài liệu</button><button id="tw-speak" type="button" class="tw-ghost" hidden disabled>Nghe</button><button id="aiCopy" type="button" class="tw-ghost" disabled>Sao chép</button><button id="aiDownload" type="button" class="tw-ghost" disabled>Tải Word</button></div></div>
 <div class="tw-output empty" id="aiResult"><div><i class="bi bi-chat-left-text" style="font-size:35px"></i><p>Kết quả sẽ xuất hiện ở đây. Vui lòng kiểm tra trước khi sử dụng.</p></div></div></div>
@@ -122,6 +125,11 @@ $navigation=[
 </form></div></div><div class="tw-card"><div class="tw-card-body">
 <label class="tw-field"><span>Tìm trong ghi chú và tài liệu</span><input id="tw-note-search" type="search"></label>
 <div id="tw-note-list" class="tw-list"></div></div></div></div>
+</section>
+<section id="tw-panel-jobs" class="tw-panel" aria-label="Tác vụ nền">
+<h1 class="tw-section-title">Tác vụ nền</h1>
+<p class="tw-section-sub"><?=$workerReady ? 'Có thể đóng trang sau khi gửi. Mở lại mục này để xem kết quả.' : 'Dịch vụ chạy nền chưa sẵn sàng trên máy chủ.'?></p>
+<div class="tw-card"><div class="tw-card-body"><div id="tw-job-list" class="tw-list"></div></div></div>
 </section>
 <section id="tw-panel-history" class="tw-panel" aria-label="Lịch sử hội thoại"><h1 class="tw-section-title">Lịch sử hội thoại</h1><p class="tw-section-sub">Lưu tối đa 15 kết quả khi bạn chọn lưu.</p><div class="tw-card"><div class="tw-card-body">
 <label class="tw-field"><span>Tìm trong hội thoại đã lưu</span><input id="tw-history-search" type="search"></label><div id="tw-history-list" class="tw-list"></div></div></div></section>

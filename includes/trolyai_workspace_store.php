@@ -1,11 +1,13 @@
 <?php
 /** Personal workspace storage. School source records are accessed by the existing CDS APIs. */
 
+require_once __DIR__.'/trolyai_workspace_jobs.php';
+
 const CDS_TW_MAX_BYTES = 1048576;
 
 function cds_tw_empty(): array
 {
-    return ['version' => 1, 'tasks' => [], 'notes' => [], 'history' => [], 'skills' => []];
+    return ['version' => 1, 'tasks' => [], 'notes' => [], 'history' => [], 'skills' => [], 'jobs' => []];
 }
 
 function cds_tw_text($value, int $limit, string $label): string
@@ -76,10 +78,15 @@ function cds_tw_apply(array $state, string $action, array $request): array
         $task += ['priority' => 'normal', 'due_date' => '', 'reference_number' => '', 'details' => ''];
     }
     unset($task);
+    $state['jobs'] = array_values(array_filter((array)$state['jobs'], 'is_array'));
     if ($action === 'list') {
         return $state;
     }
 
+    if (str_starts_with($action, 'job.')) {
+        $state['jobs'] = cds_tw_job_change($state['jobs'], $action, $request);
+        return $state;
+    }
     if ($action === 'task.import') {
         $rows = $request['rows'] ?? null;
         if (!is_array($rows) || count($rows) > 100) {
@@ -177,18 +184,11 @@ function cds_tw_apply(array $state, string $action, array $request): array
 
 function cds_tw_run(array $user, string $action, array $request): array
 {
-    $identity = trim((string)($user['id'] ?? ''));
-    if ($identity === '') {
-        $identity = trim((string)($user['username'] ?? ''));
-    }
-    if ($identity === '' || !defined('DATA_PATH')) {
-        throw new RuntimeException('Không xác định được kho của tài khoản CDS.');
-    }
-    $dir = DATA_PATH.'/trolyai_workspace';
+    $path = cds_tw_workspace_path($user);
+    $dir = dirname($path);
     if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
         throw new RuntimeException('Không tạo được kho riêng.');
     }
-    $path = $dir.'/'.hash('sha256', 'cds-trolyai-v1:'.$identity).'.json';
     $lock = @fopen($path.'.lock', 'c');
     if (!$lock) {
         throw new RuntimeException('Không mở được khóa dữ liệu.');
@@ -228,4 +228,16 @@ function cds_tw_run(array $user, string $action, array $request): array
         }
         fclose($lock);
     }
+}
+
+function cds_tw_workspace_path(array $user): string
+{
+    $identity = trim((string)($user['id'] ?? ''));
+    if ($identity === '') {
+        $identity = trim((string)($user['username'] ?? ''));
+    }
+    if ($identity === '' || !defined('DATA_PATH')) {
+        throw new RuntimeException('Không xác định được kho của tài khoản CDS.');
+    }
+    return DATA_PATH.'/trolyai_workspace/'.hash('sha256', 'cds-trolyai-v1:'.$identity).'.json';
 }

@@ -69,7 +69,26 @@ try{
     $a=cds_tw_run($userA,'history.create',['prompt'=>'','answer'=>'Từ tệp','assistant'=>'vanban','task'=>'draft','template_id'=>'builtin:ke_hoach']);
     ensure($a['history'][0]['template_id']==='builtin:ke_hoach','History keeps task and template, including file-only prompts');
     fails(fn()=>cds_tw_run($userB,'history.delete',['id'=>$a['history'][0]['id']]));
-    echo "PASS TrolyAI workspace: old records, atomic updates, tasks, CSV, skills, history and per-user isolation\n";
+    $request=['assistant'=>'vanban','task'=>'draft','input'=>'Lập kế hoạch','template_id'=>'builtin:ke_hoach'];
+    fails(fn()=>cds_tw_run($userA,'job.create',['assistant'=>'dulieu']+$request));
+    $job=cds_tw_run($userA,'job.create',$request)['jobs'][0];
+    ensure($job['status']==='queued','Queue an AI request');
+    fails(fn()=>cds_tw_run($userB,'job.cancel',['id'=>$job['id']]));
+    $claimed=cds_tw_run($userA,'job.claim',['id'=>$job['id']])['jobs'][0];
+    fails(fn()=>cds_tw_run($userA,'job.claim',['id'=>$job['id']]));
+    fails(fn()=>cds_tw_run($userA,'job.cancel',['id'=>$job['id']]));
+    $shouldNotCall=static function(){throw new RuntimeException('Provider should not be called');};
+    $revoked=cds_tw_job_execute($claimed,['active'=>true],fn()=>false,$shouldNotCall);
+    ensure($revoked['status']==='error','Recheck permission before making billable calls');
+    $result=cds_tw_job_execute($claimed,['active'=>true],fn()=>true,static function($assistant,$task,$prompt,$reference){
+        ensure($assistant==='vanban' && $task==='draft' && $prompt==='Lập kế hoạch' && str_contains($reference,'LOẠI MẪU: Kế hoạch'),'Correct model input and template');
+        return ['ok'=>true,'content'=>'KẾ HOẠCH'];
+    });
+    $finished=cds_tw_run($userA,'job.finish',$result+['id'=>$job['id']])['jobs'][0];
+    ensure($finished['status']==='done' && $finished['answer']==='KẾ HOẠCH','Persist the answer for later access');
+    fails(fn()=>cds_tw_run($userA,'job.finish',$result+['id'=>$job['id']]));
+    ensure(cds_tw_run($userA,'job.delete',['id'=>$job['id']])['jobs']===[],'Delete finished job');
+    echo "PASS TrolyAI workspace: old records, atomic updates, tasks, CSV, skills, history, worker queue and per-user isolation\n";
 }finally{
     foreach(glob($base.'/trolyai_workspace/*')?:[] as $file)@unlink($file);
     foreach(glob($base.'/*.*')?:[] as $file)@unlink($file);

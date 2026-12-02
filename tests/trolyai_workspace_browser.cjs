@@ -19,13 +19,13 @@ async function run() {
   const deployed = path.join(scratch, 'public');
   const sessions = path.join(scratch, 'sessions');
   const php = process.env.PHP_BINARY || 'php';
-  const phpArgs = ['-d', 'session.save_path=' + sessions];
+  const phpArgs = ['-d', 'display_errors=0', '-d', 'session.save_path=' + sessions];
   const root = path.resolve(__dirname, '..');
   const env = { ...process.env, CDS_DEPLOY_PATH: deployed, CDS_INSTANCE_CONFIG: path.join(scratch, 'instance.json') };
   let browser, server;
   try {
     fs.mkdirSync(sessions);
-    fs.writeFileSync(env.CDS_INSTANCE_CONFIG, JSON.stringify({ deployment: { profile: 'school' } }));
+    fs.writeFileSync(env.CDS_INSTANCE_CONFIG, JSON.stringify({ deployment: { profile: 'school' }, ai: { enabled: true } }));
     fs.mkdirSync(path.join(deployed, 'data'), { recursive: true });
     fs.writeFileSync(path.join(deployed, 'data', 'untouched.json'), '{"untouched":true}');
     const deploy = execFileSync(php, [...phpArgs, 'tools/deploy_cds.php'], { cwd: root, env, encoding: 'utf8' });
@@ -50,6 +50,7 @@ async function run() {
       foreach ($accounts as $account) {
         if (session_status() !== PHP_SESSION_ACTIVE) session_start();
         if (!attempt_login($account['username'], 'fixture-only-password')) exit(11);
+        if ($account['username'] === 'gamma') $_SESSION['trolyai_workspace_csrf'] = 'fixture-gamma';
         echo session_id(), " ", $account['username'], "\\n";
         session_write_close();
         session_id('');
@@ -73,6 +74,8 @@ async function run() {
 
     const anonymous = await fetch(url + '/trolyai_workspace_api.php');
     assert.equal(anonymous.status, 401);
+    const worker = () => execFileSync(php, [...phpArgs, 'bin/trolyai-worker.php'], { cwd: deployed, env, encoding: 'utf8' });
+    worker();
     const deniedPage = await fetch(url + '/trolyai.php', { redirect: 'manual' });
     assert.equal(deniedPage.status, 302);
     assert.match(deniedPage.headers.get('location'), /login\.php/);
@@ -95,12 +98,25 @@ async function run() {
     await page.goto(url + '/trolyai.php?assistant=vanban');
     assert.equal(await page.locator('#aiAssistant').inputValue(), 'vanban');
     const csrf = await page.evaluate(() => window.CDS_TROLYAI.workspaceCsrf);
+    assert.equal(await page.locator('#tw-queue-job').isVisible(), true);
     const request = (account, values) => fetch(url + '/trolyai_workspace_api.php', {
       method: 'POST', headers: { Cookie: 'PHPSESSID=' + account, 'Content-Type': 'application/json' },
       body: JSON.stringify(values)
     });
     assert.equal((await request(users.alpha, { action: 'list', csrf: 'wrong' })).status, 403);
-    assert.equal((await request(users.gamma, { action: 'list', csrf })).status, 403);
+    assert.equal((await request(users.alpha, { action: 'job.claim', csrf })).status, 400);
+    await page.locator('#aiInput').fill('Lập kế hoạch chạy nền');
+    const queued = page.waitForResponse((response) => response.url().endsWith('/trolyai_workspace_api.php')
+      && response.request().postDataJSON().action === 'job.create');
+    await page.locator('#tw-queue-job').click();
+    const creation = await queued;
+    assert.equal(creation.status(), 200, await creation.text() + serverLog);
+    await page.locator('#tw-job-list').getByText('Đang chờ').waitFor();
+    worker();
+    await page.locator('[data-tab="jobs"]').click();
+    await page.locator('#tw-job-list').getByText('Cần kiểm tra').waitFor();
+    await page.locator('[data-tab="chat"]').click();
+    assert.equal((await request(users.gamma, { action: 'list', csrf: 'fixture-gamma' })).status, 403);
     const method = await fetch(url + '/trolyai_workspace_api.php', { headers: { Cookie: 'PHPSESSID=' + users.alpha } });
     assert.equal(method.status, 405);
     await page.locator('[data-tab="tasks"]').click();
@@ -170,7 +186,7 @@ async function run() {
 
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 800 });
-      for (const panel of ['tasks', 'notes', 'history', 'skills', 'chat']) {
+      for (const panel of ['tasks', 'notes', 'history', 'skills', 'jobs', 'chat']) {
         await page.locator('[data-tab="' + panel + '"]').click();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), panel + ' at width ' + width);
       }
@@ -189,6 +205,7 @@ async function run() {
     assert.deepEqual(result.notes, []);
     assert.deepEqual(result.history, []);
     assert.deepEqual(result.skills, []);
+    assert.deepEqual(result.jobs, []);
     const publishDenied = await request(users.beta, {
       action: 'document.publish', csrf: secondCsrf, title: 'Không được gửi', content: 'Nội dung'
     });
@@ -199,7 +216,7 @@ async function run() {
     });
     assert.equal(aiDenied.status, 403);
     assert.deepEqual(errors, []);
-    console.log('PASS deployed Workspace: CDS login, CSRF, per-user isolation, CSV, calendar, skills, AI submission, history, document edit and actual Word, mobile');
+    console.log('PASS deployed Workspace: CDS login, CSRF, per-user isolation, CSV, calendar, skills, queue and CLI worker, AI submission, history, document edit and actual Word, mobile');
   } finally {
     if (browser) await browser.close();
     if (server) {

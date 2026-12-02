@@ -18,7 +18,10 @@
   const speak = byId('tw-speak');
   const template = byId('aiTemplate');
   const today = config.today;
-  const workspaceTabs = new Set(['tasks', 'notes', 'history', 'skills']);
+  const workspaceTabs = new Set(['tasks', 'notes', 'history', 'jobs', 'skills']);
+  const queueJob = byId('tw-queue-job');
+  const backgroundAssistants = new Set(['vanban', 'phaply', 'dayhoc']);
+  let activeTab = 'chat';
   let queue = Promise.resolve();
   let records = {};
   let result;
@@ -82,6 +85,7 @@
   function showTab(tab, updateUrl = true) {
     const panel = byId('tw-panel-' + tab);
     if (!panel) return;
+    activeTab = tab;
     document.querySelectorAll('.tw-panel').forEach((node) => node.classList.toggle('active', node === panel));
     document.querySelectorAll('.tw-nav').forEach((button) => {
       const selected = button.dataset.tab === tab;
@@ -115,6 +119,7 @@
     task.replaceChildren(...Object.entries(labels).map(([value, label]) => new Option(label, value)));
     if (Object.hasOwn(labels, preferred)) task.value = preferred;
     const dataMode = assistant.value === 'dulieu';
+    if (queueJob) queueJob.hidden = !backgroundAssistants.has(assistant.value);
     byId('tw-template-wrap').hidden = assistant.value !== 'vanban';
     byId('tw-data-wrap').hidden = !dataMode;
     ['tw-reference-wrap', 'tw-source-wrap', 'tw-files-wrap'].forEach((id) => {
@@ -278,6 +283,28 @@
         pending = false;
         submit.disabled = false;
         resultControls();
+      }
+    });
+
+    queueJob?.addEventListener('click', async () => {
+      const prompt = input.value.trim();
+      if (!prompt || byId('aiSourceFile').files.length || byId('aiReferenceFiles').files.length) {
+        announce('Chạy nền cần yêu cầu dạng văn bản. Chọn Thực hiện nếu đính kèm tệp.', true);
+        return;
+      }
+      queueJob.disabled = true;
+      try {
+        await workspace('job.create', {
+          assistant: assistant.value, task: task.value, input: prompt,
+          provider: byId('aiRequestProvider').value,
+          reference: [reference.value.trim(), context?.content].filter(Boolean).join('\n\n'),
+          template_id: assistant.value === 'vanban' ? template.value : ''
+        });
+        showTab('jobs');
+      } catch (error) {
+        announce(error.message, true);
+      } finally {
+        queueJob.disabled = false;
       }
     });
 
@@ -471,7 +498,8 @@
     const tasks = matching('task', (entry) => [entry.title, entry.details, entry.reference_number])
       .filter((entry) => filter === 'all' || (filter === 'late' ? isLate(entry) : entry.status === filter))
       .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done')
-        || (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+        || (a.due_date || '9999').localeCompare(b.due_date || '9999')
+        || Number(b.priority === 'high') - Number(a.priority === 'high'));
     panelList('task', tasks, (entry) => {
       const done = entry.status === 'done';
       const late = isLate(entry);
@@ -531,6 +559,32 @@
         }),
         removeButton('history', entry.id)
       ]), 'Chưa có hội thoại phù hợp.');
+    const states = {
+      queued: 'Đang chờ', running: 'Đang xử lý', done: 'Đã xong', error: 'Cần kiểm tra', cancelled: 'Đã hủy'
+    };
+    panelList('job', records.jobs || [], (entry) => {
+      const buttons = [];
+      if (entry.status === 'queued') {
+        buttons.push(action('Hủy lượt chạy', () => mutate('job.cancel', { id: entry.id })));
+      } else if (entry.status !== 'running') {
+        buttons.push(removeButton('job', entry.id));
+      }
+      if (entry.status === 'done') {
+        buttons.unshift(action('Mở kết quả', () => {
+          if (pending || !assistant) return;
+          const allowed = Object.hasOwn(config.assistants, entry.assistant);
+          showTab('chat');
+          if (allowed) {
+            assistant.value = entry.assistant;
+            configure(entry.task);
+            template.value = entry.template_id || '';
+          }
+          renderResult(entry.answer, { ...entry, assistant: allowed ? entry.assistant : '' });
+          announce('Đã mở kết quả tác vụ nền.');
+        }));
+      }
+      return row(entry.prompt, entry.answer, states[entry.status], buttons);
+    }, 'Chưa có tác vụ nền.');
     const calendar = byId('tw-calendar');
     if (calendar) calendar.disabled = !(records.tasks || []).some((entry) => entry.due_date && entry.status === 'open');
   }
@@ -633,4 +687,12 @@
   }
 
   showTab(location.hash.slice(1) || 'chat', false);
+  if (byId('tw-job-list')) {
+    setInterval(() => {
+      if (activeTab === 'jobs' && !document.hidden && (records.jobs || [])
+        .some((job) => job.status === 'queued' || job.status === 'running')) {
+        workspace('list').catch(() => {});
+      }
+    }, 10000);
+  }
 })();
