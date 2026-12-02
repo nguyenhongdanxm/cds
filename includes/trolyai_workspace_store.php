@@ -4,7 +4,7 @@
  * Stored under the existing data/ directory, blocked by the CDS .htaccess.
  */
 function cds_tw_empty(): array {
-    return ['version'=>1, 'tasks'=>[], 'notes'=>[]];
+    return ['version'=>1, 'tasks'=>[], 'notes'=>[], 'history'=>[]];
 }
 function cds_tw_text($value, int $limit, string $label): string {
     if (!is_string($value)) throw new InvalidArgumentException($label.' không hợp lệ.');
@@ -17,6 +17,7 @@ function cds_tw_apply(array $state,string $action,array $p): array {
     $state=array_merge(cds_tw_empty(),$state);
     $state['tasks']=array_values(array_filter((array)$state['tasks'],'is_array'));
     $state['notes']=array_values(array_filter((array)$state['notes'],'is_array'));
+    $state['history']=array_values(array_filter((array)$state['history'],'is_array'));
     if ($action==='list') return $state;
     $id=cds_tw_text($p['id']??'',80,'Mã mục');
     if ($action==='task.create') {
@@ -49,6 +50,14 @@ function cds_tw_apply(array $state,string $action,array $p): array {
         if (count($state['notes'])>=100) throw new InvalidArgumentException('Đã đạt giới hạn 100 ghi chú.');
         array_unshift($state['notes'],['id'=>bin2hex(random_bytes(12)),'title'=>$title,
             'content'=>$body,'created_at'=>gmdate('c')]);
+     } elseif ($action==='history.create') {
+        $prompt=cds_tw_text($p['prompt']??'',12000,'Yêu cầu');
+        $answer=cds_tw_text($p['answer']??'',24000,'Kết quả');
+        if($prompt===''||$answer==='') throw new InvalidArgumentException('Thiếu nội dung hội thoại.');
+        array_unshift($state['history'],['id'=>bin2hex(random_bytes(12)),'prompt'=>$prompt,'answer'=>$answer,'created_at'=>gmdate('c')]);
+        $state['history']=array_slice($state['history'],0,15);
+    } elseif ($action==='history.delete') {
+        $state['history']=array_values(array_filter($state['history'],static fn($h)=>($h['id']??'')!==$id));
     } elseif ($action==='note.delete') {
         $found=false;
         foreach($state['notes'] as $i=>$note) if(hash_equals((string)($note['id']??''),$id)){
