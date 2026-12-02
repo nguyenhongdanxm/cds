@@ -4,7 +4,8 @@ require_once __DIR__.'/includes/ai_service.php';
 require_once __DIR__.'/includes/ai_document_templates.php';
 require_login();
 if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);exit('Phương thức không hợp lệ.');}
-if(!hash_equals((string)($_SESSION['ai_csrf']??''),(string)($_POST['csrf']??''))){http_response_code(403);exit('Phiên làm việc không hợp lệ.');}
+$csrf = $_SESSION['ai_csrf'] ?? '';
+if(!is_string($csrf) || $csrf === '' || !is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])){http_response_code(403);exit('Phiên làm việc không hợp lệ.');}
 if(!can_perm('ai.vanban')){http_response_code(403);exit('Bạn chưa được cấp quyền xuất văn bản.');}
 $content=trim((string)($_POST['content']??''));$templateId=trim((string)($_POST['template_id']??''));
 if($content===''){http_response_code(422);exit('Chưa có nội dung để xuất.');}

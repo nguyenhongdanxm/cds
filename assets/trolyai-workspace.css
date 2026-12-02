@@ -48,3 +48,13 @@ body.tw-body{margin:0;color:var(--tw-ink);background:var(--tw-bg);font-family:In
 @media(max-width:700px){.tw-layout{display:block}.tw-sidebar{padding:12px;gap:8px}.tw-logo small,.tw-side-bottom,.tw-label{display:none}.tw-side-nav{display:flex;overflow-x:auto;gap:4px}.tw-nav{white-space:nowrap;padding:9px 11px}.tw-main{padding:15px 12px 32px}.tw-hero{padding:22px}.tw-hero-icon{display:none}.tw-grid{grid-template-columns:1fr 1fr}.tw-quick{padding:13px;min-height:105px}.tw-quick strong{font-size:12px}.tw-work{grid-template-columns:1fr}.tw-output{min-height:260px}}
 
 [hidden]{display:none!important}
+
+.tw-result-editor, #tw-skill-import, .tw-toolbar { margin-top: 1rem; }
+.tw-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1rem; }
+.tw-toolbar .tw-field { flex: 1 1 13rem; margin: 0; }
+.tw-item > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.tw-item summary { cursor: pointer; }
+.tw-item details p { white-space: pre-wrap; max-height: 18rem; overflow: auto; }
+.tw-item.late { border-color: #b45309; }
+.tw-import-tasks { margin-top: 1rem; }
+.tw-import-tasks summary { cursor: pointer; }
