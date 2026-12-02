@@ -2,5 +2,40 @@
 deployment:
   tasks:
     - /bin/false
-# Deliberately disabled on this clean-install branch. Use explicit target and PHP CLI
-# as documented in docs/NOITRUBANTRU_CPANEL.md. Never infer the production target.
+    - /opt/alt/php83/usr/bin/php -l noitru_health_excel.php
+    - /opt/alt/php83/usr/bin/php -l includes/noitru_health_history_filter.php
+    - /opt/alt/php83/usr/bin/php -l includes/noitru_health_excel_export.php
+    - /opt/alt/php83/usr/bin/php -l includes/ai_school_data.php
+    - /opt/alt/php83/usr/bin/php -l includes/ai_service.php
+    - /opt/alt/php83/usr/bin/php -l ai_api.php
+    - /opt/alt/php83/usr/bin/php -l trolyai.php
+    - /opt/alt/php83/usr/bin/php -l tools/deploy_cds.php
+    - /opt/alt/php83/usr/bin/php -l includes/quiz_paper_store.php
+    - /opt/alt/php83/usr/bin/php -l includes/quiz_ai.php
+    - /opt/alt/php83/usr/bin/php -l includes/quiz_result_excel.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_game_thabong.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_game_rocket.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_thanhtich.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_game_goiten.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_game_muc.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_clock.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_game_quiz.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_game_quiz_media.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_game_quiz_join.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_game_quiz_screen.php
+    - /opt/alt/php83/usr/bin/php -l includes/quiz_computer_control.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_quiz_cards.php
+    - /opt/alt/php83/usr/bin/php -l hoclieu_game_qr_trial.php
+    - /opt/alt/php83/usr/bin/php -l vaochoi.php
+    - /opt/alt/php83/usr/bin/php -l chieu.php
+    - /opt/alt/php83/usr/bin/php -l quet.php
+    - /opt/alt/php83/usr/bin/php -l includes/olympia_stage.php
+    - /opt/alt/php83/usr/bin/php -l olympia_stage.php
+    - /opt/alt/php83/usr/bin/php -l olympia_stage_api.php
+    - /opt/alt/php83/usr/bin/php -l voice-commands-help.php
+    - /opt/alt/php83/usr/bin/php -l login_notice.php
+    - /opt/alt/php83/usr/bin/php -l includes/login_notice_store.php
+    - /opt/alt/php83/usr/bin/php -l includes/login_notice_popup.php
+    - /opt/alt/php83/usr/bin/php -l includes/login_notice_settings.php
+    # Explicit CLI deployment only on this branch.
