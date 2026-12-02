@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/includes/auth.php';
 require_once __DIR__.'/includes/ai_service.php';
+require_once __DIR__.'/includes/ai_school_data.php';
 require_once __DIR__.'/includes/ai_document_templates.php';
 require_once __DIR__.'/includes/trolyai_workspace_jobs.php';
 require_once __DIR__.'/includes/trolyai_workspace_catalog.php';
@@ -10,6 +11,15 @@ $isAdmin=($user['role']??'')==='admin';
 $assistants=cds_ai_assistants();
 header('Cache-Control: no-store, private');
 $available=array_filter($assistants, static fn($a)=>can_perm((string)$a['permission']));
+$dataSources=isset($available['dulieu']) ? cds_ai_data_sources() : [];
+$csdlLinks=[
+    'overview'=>['csdl.overview','Tổng quan CSDL'],
+    'statistics'=>['csdl.statistics','Thống kê giáo viên và học sinh'],
+    'students'=>['csdl.students','Hồ sơ học sinh'],
+    'teachers'=>['csdl.teachers','Hồ sơ giáo viên'],
+    'classes'=>['csdl.classes','Lớp và khối'],
+];
+$csdlLinks=array_filter($csdlLinks, static fn($item)=>can_perm($item[0]));
 $builtinSkills=$available ? cds_tw_builtin_skills($available) : [];
 $skillLauncher=[
     'so-gd-cds-tao-van-ban'=>'bi-file-earmark-word',
@@ -39,7 +49,7 @@ $navigation=[
 ?><!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="same-origin"><title>TrolyAI Workspace – <?=e(SCHOOL_SHORT)?></title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link href="<?=e(BASE_URL)?>assets/trolyai-workspace.css?v=20261203-1" rel="stylesheet"></head>
+<link href="<?=e(BASE_URL)?>assets/trolyai-workspace.css?v=20261203-2" rel="stylesheet"></head>
 <body class="tw-body">
 <div class="tw-layout">
 <aside class="tw-sidebar" aria-label="Điều hướng TrolyAI">
@@ -65,7 +75,7 @@ $navigation=[
 <?php foreach($skillLauncher as $id=>$icon): $skill=$builtinSkills[$id]; if($skill['assistant']==='') continue; ?>
 <button class="tw-quick" type="button" data-builtin-skill="<?=e($id)?>"><i class="bi <?=e($icon)?>" aria-hidden="true"></i><strong><?=e($skill['title'])?></strong><span><?=e($skill['description'])?></span></button>
 <?php endforeach; ?>
-<?php if(isset($available['dulieu'])): ?><button class="tw-quick" type="button" data-quick="dulieu" data-task="ask"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><strong>Phân tích dữ liệu CDS</strong><span>Tra cứu theo nguồn, lớp và thời gian</span></button><?php endif; ?>
+<?php if($dataSources): ?><button class="tw-quick" type="button" data-quick="dulieu" data-task="ask"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><strong>Phân tích dữ liệu CDS</strong><span>Tra cứu theo nguồn, lớp và thời gian</span></button><?php endif; ?>
 <button class="tw-quick" type="button" data-open-tab="tasks"><i class="bi bi-kanban" aria-hidden="true"></i><strong>Quản lý công việc</strong><span>Theo dõi thời hạn và tiến độ xử lý</span></button>
 </div>
 <?php endif; ?>
@@ -75,11 +85,12 @@ $navigation=[
 <div class="tw-field"><span>Nhiệm vụ</span><select id="aiTask"></select></div>
 <div class="tw-field"><span>Mô hình AI</span><select id="aiRequestProvider"><option value="">Mặc định hệ thống</option><?php foreach($providers as $key=>$p):?><option value="<?=e($key)?>"><?=e($p['label'])?></option><?php endforeach;?></select></div>
 <div class="tw-field" id="tw-template-wrap" hidden><span>Mẫu văn bản</span><select id="aiTemplate"><option value="">Tự nhận diện loại văn bản</option><?php foreach($templateList as $t):?><option value="<?=e((string)($t['id']??''))?>"><?=e((string)($t['type_label']??'').': '.(string)($t['name']??''))?></option><?php endforeach;?></select></div>
-<div class="tw-field" id="tw-data-wrap" hidden><div class="tw-info">Dữ liệu lấy theo quyền CDS, không ghi/sửa dữ liệu nguồn. Tối đa 93 ngày mỗi lần.</div><span>Nguồn dữ liệu</span>
+<div class="tw-field" id="tw-data-wrap" hidden><div class="tw-info"><?=$dataSources?'Dữ liệu tổng hợp theo quyền CDS. Chọn khoảng thời gian tối đa 93 ngày.':'Tài khoản chưa có nguồn hoặc lớp được cấp quyền phân tích.'?></div><span>Nguồn dữ liệu</span>
 <select id="aiDataSource"><option value="all">Tất cả nguồn được cấp quyền</option>
-<?php require_once __DIR__.'/includes/ai_school_data.php';foreach(cds_ai_data_sources() as $key=>$source):?><option value="<?=e($key)?>"><?=e($source['label'])?></option><?php endforeach;?></select>
+<?php foreach($dataSources as $key=>$source):?><option value="<?=e($key)?>"><?=e($source['label'])?></option><?php endforeach;?></select>
 <div class="tw-date-grid" style="margin-top:12px"><label class="tw-field"><span>Từ ngày</span><input type="date" id="aiDataFrom" value="<?=e(date('Y-m-01'))?>"></label><label class="tw-field"><span>Đến ngày</span><input type="date" id="aiDataTo" value="<?=e(date('Y-m-d'))?>"></label></div>
-<label class="tw-field"><span>Lớp</span><select id="aiDataClass"><option value="">Tất cả lớp được xem</option><?php require_once __DIR__.'/includes/csdl_store.php';$scope=cds_ai_data_scope();foreach(cds_ai_data_classes() as $class):$name=(string)($class['name']??'');if($scope!==null&&!in_array($name,$scope,true))continue;?><option value="<?=e($name)?>"><?=e($name)?></option><?php endforeach;?></select></label>
+<label class="tw-field"><span>Lớp</span><select id="aiDataClass"><option value="">Tất cả lớp được xem</option><?php $scope=cds_ai_data_scope();foreach($dataSources ? cds_ai_data_classes() : [] as $class):$name=(string)($class['name']??'');if($scope!==null&&!in_array($name,$scope,true))continue;?><option value="<?=e($name)?>"><?=e($name)?></option><?php endforeach;?></select></label>
+<?php if($dataSources): ?><button id="tw-data-preview" class="tw-ghost" type="button">Xem số liệu CDS</button><div id="tw-data-results" class="tw-data-results" aria-live="polite" hidden></div><?php endif; ?>
 </div>
 <label class="tw-field"><span>Yêu cầu</span><textarea maxlength="12000" id="aiInput" placeholder="Ví dụ: Soạn kế hoạch kiểm tra chuyên môn theo nội dung sau..."></textarea></label>
 <label class="tw-field" id="tw-reference-wrap"><span>Nội dung đối chiếu (không bắt buộc)</span><textarea id="aiReference" class="short" placeholder="Dán văn bản chỉ đạo, căn cứ hoặc ghi chú..."></textarea></label>
@@ -115,7 +126,7 @@ $navigation=[
 <label class="tw-field"><span>Chi tiết</span><textarea name="details" class="short" maxlength="6000"></textarea></label>
 <div class="tw-row"><button class="tw-action">Thêm công việc</button><button data-cancel-edit class="tw-ghost" type="button" hidden>Hủy sửa</button></div>
 </form>
-<details class="tw-import-tasks"><summary>Nhập danh sách công việc từ CSV</summary>
+<details class="tw-import-tasks" id="tw-import-tasks"><summary>Nhập danh sách công việc từ CSV</summary>
 <p class="tw-help">Dùng CSV UTF-8 có cột Tên công việc. Có thể thêm Số văn bản, Hạn xử lý, Chi tiết. Dùng ngày YYYY-MM-DD hoặc DD/MM/YYYY.</p>
 <form id="tw-task-import">
 <label class="tw-field"><span>Tệp CSV (tối đa 256 KB, 100 công việc)</span><input type="file" name="csv" accept=".csv" required></label>
@@ -147,10 +158,29 @@ $navigation=[
 <label class="tw-field"><span>Tìm trong hội thoại đã lưu</span><input id="tw-history-search" type="search"></label><div id="tw-history-list" class="tw-list"></div></div></div></section>
 <?php endif;?>
 <section id="tw-panel-connections" class="tw-panel" aria-label="Kết nối">
-<h1 class="tw-section-title">Kết nối & ủy quyền</h1><p class="tw-section-sub">Chỉ hiển thị chức năng đã được phát triển. Cấu hình không đồng nghĩa với kết nối thành công.</p>
+<h1 class="tw-section-title">Kết nối và thao tác</h1>
 <div class="tw-grid">
-<div class="tw-integration"><i class="bi bi-google"></i><div><h3>Google Drive</h3><p>Quản trị viên có thể tạo Google Docs từ kết quả soạn văn bản khi kho Drive dùng chung của CDS có thư mục Văn bản.</p><span class="tw-tag <?=$canPublishDoc?'ready':'pending'?>"><?=$canPublishDoc?'Đã cấu hình thư mục Văn bản':'Kho Drive dùng chung'?></span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>drive_settings.php">Cài đặt Drive</a></p><?php endif;?></div></div>
-<div class="tw-integration"><i class="bi bi-inboxes"></i><div><h3>VNPT iOffice</h3><p>Quản trị viên có thể quản lý tài khoản đã mã hóa. Có thể dùng tệp CSV để nhập danh sách văn bản vào Công việc.</p><span class="tw-tag pending">Chưa đồng bộ tự động</span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>ioffice_settings.php">Quản lý tài khoản</a></p><?php endif;?></div></div>
+<div class="tw-integration"><i class="bi bi-database" aria-hidden="true"></i><div>
+<h3>CSDL nhà trường</h3>
+<?php if($dataSources || $csdlLinks): ?>
+<p>Dùng tài khoản CDS hiện tại. Quyền xem nguồn và phạm vi lớp do quản trị CDS cấp.</p>
+<div class="tw-row">
+<?php if($dataSources): ?><button class="tw-ghost" type="button" data-quick="dulieu" data-task="overview">Xem và phân tích số liệu</button><?php endif; ?>
+<?php foreach($csdlLinks as $tab=>[, $label]): ?><a class="tw-ghost" href="<?=e(BASE_URL.'csdl.php?tab='.$tab)?>"><?=e($label)?></a><?php endforeach; ?>
+</div>
+<?php else: ?><p>Tài khoản chưa được cấp quyền truy cập CSDL từ Workspace.</p><?php endif; ?>
+</div></div>
+<div class="tw-integration"><i class="bi bi-inboxes" aria-hidden="true"></i><div>
+<h3>VNPT iOffice</h3>
+<p>Đăng nhập tại cổng VNPT. Danh sách công việc có thể đưa vào CDS qua CSV.</p>
+<p><span class="tw-tag pending">Chưa kết nối trực tiếp</span></p>
+<div class="tw-row">
+<a class="tw-ghost" href="https://vpdttq.vnptioffice.vn/" target="_blank" rel="noopener noreferrer">Mở cổng VNPT iOffice</a>
+<?php if($isAdmin): ?><a class="tw-ghost" href="<?=e(BASE_URL)?>ioffice_settings.php">Cấu hình tài khoản iOffice</a><?php endif; ?>
+<?php if($available): ?><button class="tw-ghost" type="button" id="tw-ioffice-import">Nhập danh sách CSV</button><?php endif; ?>
+<?php if(!empty($builtinSkills['ioffice-vanban-den']['assistant'])): ?><button class="tw-ghost" type="button" data-builtin-skill="ioffice-vanban-den">Tóm tắt văn bản đến</button><?php endif; ?>
+</div></div></div>
+<div class="tw-integration"><i class="bi bi-google" aria-hidden="true"></i><div><h3>Google Drive</h3><p>Quản trị viên có thể tạo Google Docs từ kết quả soạn văn bản khi kho Drive dùng chung của CDS có thư mục Văn bản.</p><span class="tw-tag <?=$canPublishDoc?'ready':'pending'?>"><?=$canPublishDoc?'Đã cấu hình thư mục Văn bản':'Kho Drive dùng chung'?></span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>drive_settings.php">Cài đặt Drive</a></p><?php endif;?></div></div>
 <div class="tw-integration"><i class="bi bi-cpu"></i><div><h3>Nền tảng AI</h3><p>Cấu hình nhà cung cấp và mô hình AI được tái sử dụng từ CDS.</p><span class="tw-tag ready">Sử dụng API hiện có</span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>trolyai_legacy.php?settings=1">Thiết lập API</a></p><?php endif;?></div></div>
 </div>
 </section>
@@ -197,5 +227,5 @@ aiCsrf:<?=json_encode((string)$_SESSION['ai_csrf'])?>,
 workspaceCsrf:<?=json_encode((string)$_SESSION['trolyai_workspace_csrf'])?>,
 builtinSkills:<?=json_encode(array_map(static fn($skill)=>array_intersect_key($skill, array_flip(['title','description','group','group_label','assistant','task'])), $builtinSkills), JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>,
 assistants:<?=json_encode(array_map(static fn($a)=>['tasks'=>$a['task_labels']], $available),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>
-};</script><script src="<?=e(BASE_URL)?>assets/trolyai-workspace.js?v=20261203-1"></script>
+};</script><script src="<?=e(BASE_URL)?>assets/trolyai-workspace.js?v=20261203-2"></script>
 </body></html>

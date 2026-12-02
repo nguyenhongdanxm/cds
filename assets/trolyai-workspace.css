@@ -80,3 +80,11 @@ body.tw-body{margin:0;color:var(--tw-ink);background:var(--tw-bg);font-family:In
 @media (max-width: 520px) {
     .tw-skills-header, .tw-hero { flex-wrap: wrap; }
 }
+.tw-integration > div { min-width: 0; }
+.tw-integration .tw-ghost { text-decoration: none; }
+.tw-data-results { margin-top: .75rem; max-height: 24rem; overflow: auto; }
+.tw-data-results details { margin: .5rem 0; border: 1px solid var(--tw-border); border-radius: .5rem; padding: .6rem; overflow-wrap: anywhere; }
+.tw-data-results summary { cursor: pointer; font-weight: 700; }
+.tw-data-results dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .25rem .5rem; margin: .5rem 0 0; font-size: .875rem; }
+.tw-data-results dd { margin: 0; }
+.tw-data-results dd dl { grid-template-columns: minmax(0, 1fr); border-left: 1px solid var(--tw-border); padding-left: .45rem; margin-top: 0; }

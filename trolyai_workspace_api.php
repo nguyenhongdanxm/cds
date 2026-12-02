@@ -52,6 +52,29 @@ if (!$allowed || !can_module('trolyai', 'view')) {
 session_write_close();
 try {
     $action = is_string($request['action'] ?? null) ? $request['action'] : '';
+    if ($action === 'data.preview' && !$isUpload) {
+        if (!can_perm('ai.dulieu')) {
+            cds_tw_respond(403, ['ok' => false, 'message' => 'Chưa được cấp quyền phân tích dữ liệu CDS.']);
+        }
+        foreach (['data_from', 'data_to', 'data_source', 'data_class'] as $filter) {
+            if (isset($request[$filter]) && !is_string($request[$filter])) {
+                throw new InvalidArgumentException('Bộ lọc dữ liệu không hợp lệ.');
+            }
+        }
+        require_once __DIR__.'/includes/ai_school_data.php';
+        try {
+            $snapshot = cds_ai_school_context($request);
+        } catch (InvalidArgumentException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            error_log('[CDS TrolyAI data preview] '.$e->getMessage());
+            cds_tw_respond(503, ['ok' => false, 'message' => 'Chưa đọc được nguồn dữ liệu CDS theo bộ lọc này.']);
+        }
+        cds_tw_respond(200, ['ok' => true, 'data' => [
+            'retrieved_at' => $snapshot['retrieved_at'],
+            'datasets' => $snapshot['datasets'],
+        ]]);
+    }
     if (str_starts_with($action, 'job.')) {
         if (!in_array($action, ['job.create', 'job.cancel', 'job.delete'], true)) {
             throw new InvalidArgumentException('Tác vụ chạy nền không hợp lệ.');

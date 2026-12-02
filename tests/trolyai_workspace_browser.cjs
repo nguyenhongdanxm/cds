@@ -40,6 +40,7 @@ async function run() {
         ['id'=>'a','username'=>'alpha','name'=>'Alpha','role'=>'admin'],
         ['id'=>'b','username'=>'beta','name'=>'Beta','role'=>'custom','perms'=>['ai.vanban']],
         ['id'=>'c','username'=>'gamma','name'=>'Gamma','role'=>'custom'],
+        ['id'=>'d','username'=>'delta','name'=>'Delta','role'=>'custom','perms'=>['ai.dulieu','csdl.students'],'classes'=>['10A']],
       ];
       foreach ($accounts as &$account) {
         $account['active'] = true;
@@ -47,6 +48,11 @@ async function run() {
       }
       unset($account);
       if (!save_users($accounts)) exit(10);
+      file_put_contents(DATA_PATH.'/classes.json',json_encode([['id'=>'A','name'=>'10A'],['id'=>'B','name'=>'10B']]));
+      file_put_contents(DATA_PATH.'/students.json',json_encode([
+        ['id'=>'1','class_id'=>'A','active'=>true,'gender'=>'Nam','cccd'=>'fixture-private-id'],
+        ['id'=>'2','class_id'=>'B','active'=>true,'gender'=>'Nữ'],
+      ]));
       foreach ($accounts as $account) {
         if (session_status() !== PHP_SESSION_ACTIVE) session_start();
         if (!attempt_login($account['username'], 'fixture-only-password')) exit(11);
@@ -119,7 +125,23 @@ async function run() {
     assert.equal((await request(users.gamma, { action: 'list', csrf: 'fixture-gamma' })).status, 403);
     const method = await fetch(url + '/trolyai_workspace_api.php', { headers: { Cookie: 'PHPSESSID=' + users.alpha } });
     assert.equal(method.status, 405);
-    await page.locator('[data-tab="tasks"]').click();
+    await page.locator('[data-tab="connections"]').click();
+    assert.equal(await page.getByRole('link', { name: 'Mở cổng VNPT iOffice' }).getAttribute('href'), 'https://vpdttq.vnptioffice.vn/');
+    assert.equal(await page.getByRole('link', { name: 'Cấu hình tài khoản iOffice' }).isVisible(), true);
+    assert.equal(await page.getByRole('link', { name: 'Hồ sơ học sinh' }).isVisible(), true);
+    await page.getByRole('button', { name: 'Xem và phân tích số liệu' }).click();
+    await page.locator('#aiDataSource').selectOption('students');
+    await page.locator('#tw-data-preview').click();
+    const numbers = page.locator('#tw-data-results');
+    await numbers.getByText('Tổng', { exact: true }).waitFor();
+    assert.match(await numbers.innerText(), /10B/);
+    assert.doesNotMatch(await numbers.innerText(), /fixture-private-id/);
+    await page.locator('#aiDataClass').selectOption('10A');
+    assert.equal(await numbers.isVisible(), false);
+    await page.locator('[data-tab="connections"]').click();
+    await page.getByRole('button', { name: 'Nhập danh sách CSV' }).click();
+    assert.equal(await page.locator('#tw-task-import').isVisible(), true);
+    await page.locator('#tw-import-tasks > summary').click();
     const taskForm = page.locator('#tw-task-form');
     await taskForm.locator('[name=title]').fill('Kiểm tra chuyên môn');
     await taskForm.locator('[name=reference_number]').fill('KH-12');
@@ -204,7 +226,7 @@ async function run() {
 
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 800 });
-      for (const panel of ['tasks', 'notes', 'history', 'skills', 'jobs', 'chat']) {
+      for (const panel of ['tasks', 'notes', 'history', 'skills', 'jobs', 'chat', 'connections']) {
         await page.locator('[data-tab="' + panel + '"]').click();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), panel + ' at width ' + width);
       }
@@ -219,6 +241,24 @@ async function run() {
     assert.equal(await other.locator('[data-skill-card="soan-ke-hoach-bai-day"] button').isEnabled(), false);
     assert.equal(await other.locator('[data-skill-card="the-thuc-van-ban-theo-nd30"] button').isEnabled(), true);
     const secondCsrf = await other.evaluate(() => window.CDS_TROLYAI.workspaceCsrf);
+    const cannotPreview = await request(users.beta, { action: 'data.preview', csrf: secondCsrf, data_source: 'students' });
+    assert.equal(cannotPreview.status, 403);
+    await other.locator('[data-tab="connections"]').click();
+    assert.equal(await other.getByRole('link', { name: 'Cấu hình tài khoản iOffice' }).count(), 0);
+    assert.equal(await other.getByRole('link', { name: 'Hồ sơ học sinh' }).count(), 0);
+    const scoped = await browser.newContext();
+    await scoped.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
+    await scoped.addCookies([{ name: 'PHPSESSID', value: users.delta, url }]);
+    const scopedPage = await scoped.newPage();
+    await scopedPage.goto(url + '/trolyai.php?assistant=dulieu');
+    const scopedCsrf = await scopedPage.evaluate(() => window.CDS_TROLYAI.workspaceCsrf);
+    const outsideClass = await request(users.delta, { action: 'data.preview', csrf: scopedCsrf, data_source: 'students', data_class: '10B' });
+    assert.equal(outsideClass.status, 400);
+    const scopedResponse = await request(users.delta, { action: 'data.preview', csrf: scopedCsrf, data_source: 'students' });
+    assert.equal(scopedResponse.status, 200);
+    const scopeData = (await scopedResponse.json()).data.datasets.students.data;
+    assert.equal(scopeData.total, 1);
+    assert.deepEqual(scopeData.by_class, { '10A': 1 });
     const secondList = await request(users.beta, { action: 'list', csrf: secondCsrf });
     assert.equal(secondList.status, 200);
     const result = (await secondList.json()).data;
