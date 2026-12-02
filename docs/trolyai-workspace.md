@@ -1,0 +1,25 @@
+# TrolyAI Workspace trong CDS
+
+Mở `trolyai.php` bằng tài khoản CDS. Các trợ lý và nguồn số liệu tiếp tục dùng quyền AI và phạm vi dữ liệu đã cấp. Tùy chọn mô hình, mẫu văn bản và khóa nhà cung cấp dùng cấu hình AI của CDS.
+
+- **Công việc** có tên, số văn bản, hạn xử lý, ưu tiên và chi tiết. Có thể tìm kiếm, lọc việc quá hạn, chuyển nội dung sang trợ lý hoặc tải lịch `.ics`. Để nhập từ bảng tính, xuất CSV UTF-8 với các cột `Tên công việc,Số văn bản,Hạn xử lý,Chi tiết`. Chỉ cột tên bắt buộc. Hệ thống bỏ qua số văn bản trùng hoặc cặp tên và hạn trùng khi không có số văn bản.
+- **Soạn thảo** cho phép sửa kết quả trước khi lưu, hỏi tiếp hoặc xuất Word. Hỏi tiếp và dùng kỹ năng hoặc ghi chú là lựa chọn của người dùng. Trợ lý phân tích CDS lấy lại dữ liệu theo bộ lọc do người dùng chọn.
+- **Lịch sử và tài liệu** lưu theo tài khoản. Lịch sử lưu tối đa 15 mục khi người dùng chọn lưu. Khi mở lại, tác vụ và mẫu còn khả dụng được chọn lại. Ghi chú và kỹ năng có thể sửa, xóa và dùng làm tài liệu tham chiếu.
+- **Kỹ năng cá nhân** nhận tệp `SKILL.md` hoặc ZIP có đúng một hướng dẫn `SKILL.md` hợp lệ. Chỉ nội dung hướng dẫn được đọc và lưu. Các tệp mã, lệnh và thư viện trong ZIP không được cài đặt.
+- **Google Docs dùng chung** cho quản trị viên đã có quyền trợ lý văn bản, sử dụng thư mục `documents` trong cấu hình Drive của CDS. Người dùng xác nhận trước khi tạo bản Google Docs từ văn bản đã biên tập.
+- **Giọng nói** dùng nhận dạng và tổng hợp tiếng nói tiếng Việt của trình duyệt. Tính khả dụng phụ thuộc trình duyệt, micro và giọng đọc đã cài.
+
+Kho riêng đặt tại `data/trolyai_workspace/`. Giữ lại thư mục này khi cập nhật. Apache chặn truy cập HTTP trực tiếp vào `data/` bằng quy tắc CDS hiện có. Môi trường khác cần quy tắc tương đương.
+
+## Mốc triển khai
+
+Đối chiếu ghi chú AWord Mini 1.0.96 trong gói AWordMini.zip và cây mã nguồn `nguyenhongdanhg/TrolyAI` tại `794367fa`. CDS sử dụng luồng và quyền riêng của nó. Mốc này hoàn thiện các luồng công việc, nhập liệu, soạn thảo và kỹ năng nội dung. Phần còn lại gồm OAuth Google cá nhân, biên tập qua API Sheets/Slides, kết nối iOffice chính thức, dịch vụ xử lý nền và kiểm tra khóa/tài khoản thật trên cPanel. Các cơ chế gắn với Windows và giấy phép AWord Mini thuộc ứng dụng gốc.
+
+## Kiểm thử
+
+```sh
+php tests/trolyai_workspace_test.php
+node tests/trolyai_workspace_browser.cjs
+```
+
+Bộ trình duyệt cần Playwright và Chromium. Nó triển khai CDS vào thư mục tạm và chạy đăng nhập, lưu dữ liệu riêng, tải DOCX trên máy chủ PHP thử nghiệm. Phản hồi AI được mô phỏng để kiểm tra luồng giao diện. Kiểm tra đầu cuối trên hosting cần tài khoản kiểm thử và cấu hình nhà cung cấp AI/Drive của trường.
