@@ -17,24 +17,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     if (!$isAdmin || !hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) { http_response_code(403); exit('Không có quyền thực hiện.'); }
     try{if(cds_ai_save_settings($_POST))flash('Đã lưu cấu hình và trạng thái bật/tắt các nền tảng AI.','success');else flash('Không lưu được cấu hình. Kiểm tra quyền ghi thư mục cds_private.','danger');}
     catch(InvalidArgumentException $e){flash($e->getMessage(),'danger');}
-    header('Location: '.BASE_URL.'trolyai.php?settings=1'); exit;
+    header('Location: '.BASE_URL.'trolyai_legacy.php?settings=1'); exit;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_document_profile') {
     if (!$isAdmin || !hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) { http_response_code(403); exit('Không có quyền thực hiện.'); }
     $ok=cds_ai_save_document_profile($_POST);
     flash($ok?'Đã lưu thông tin đơn vị dùng để tự điền văn bản.':'Không lưu được thông tin đơn vị.',$ok?'success':'danger');
-    header('Location: '.BASE_URL.'trolyai.php?settings=1');exit;
+    header('Location: '.BASE_URL.'trolyai_legacy.php?settings=1');exit;
 }
 if($_SERVER['REQUEST_METHOD']==='POST'&&($_POST['action']??'')==='upload_template'){
     if(!$isAdmin||!hash_equals($csrf,(string)($_POST['csrf']??''))){http_response_code(403);exit('Không có quyền thực hiện.');}
     $res=cds_ai_template_upload($_FILES['template_file']??[],trim((string)($_POST['template_type']??'')),trim((string)($_POST['template_name']??'')),$user);
     flash(!empty($res['ok'])?'Đã thêm mẫu văn bản.':($res['message']??'Không thêm được mẫu.'),!empty($res['ok'])?'success':'danger');
-    header('Location: '.BASE_URL.'trolyai.php?templates=1');exit;
+    header('Location: '.BASE_URL.'trolyai_legacy.php?templates=1');exit;
 }
 if($_SERVER['REQUEST_METHOD']==='POST'&&($_POST['action']??'')==='delete_template'){
     if(!$isAdmin||!hash_equals($csrf,(string)($_POST['csrf']??''))){http_response_code(403);exit('Không có quyền thực hiện.');}
     $ok=cds_ai_template_delete(trim((string)($_POST['template_id']??'')));flash($ok?'Đã xóa mẫu văn bản.':'Không xóa được mẫu.',$ok?'success':'danger');
-    header('Location: '.BASE_URL.'trolyai.php?templates=1');exit;
+    header('Location: '.BASE_URL.'trolyai_legacy.php?templates=1');exit;
 }
 $settings = cds_ai_settings();
 $providers = cds_ai_provider_catalog();
@@ -51,10 +51,10 @@ $documentProfile=(array)($settings['document_profile']??[]);
 .settings-card{max-width:920px}.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.workflow-guide{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:15px}.workflow-guide div{padding:11px;border:1px solid #e3e8f0;border-radius:11px;background:#f8fafc;font-size:12px;line-height:1.4;color:#475569}.workflow-guide b{display:block;margin-bottom:3px;color:#172033}.legal-version{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin-bottom:16px;border-radius:12px;background:#eef6ff;color:#174ea6;font-size:13px;line-height:1.45}@media(max-width:850px){.profile-grid,.workflow-guide{grid-template-columns:1fr}}
 </style></head><body>
 <?php require_once __DIR__.'/includes/module_switcher.php'; ?>
-<header class="ai-top"><div class="ai-top-inner"><a class="ai-brand" href="<?=e(BASE_URL)?>trolyai.php"><i class="bi bi-stars"></i><span><strong>TRỢ LÝ AI</strong><small>Hỗ trợ công việc trong hệ sinh thái CDS</small></span></a><?php if($isAdmin):?><span class="head-actions"><a class="ai-settings" href="<?=e(BASE_URL)?>trolyai.php?templates=1"><i class="bi bi-file-earmark-word"></i> Mẫu văn bản</a><a class="ai-settings" href="<?=e(BASE_URL)?>trolyai.php?settings=1"><i class="bi bi-gear"></i> Cấu hình</a></span><?php endif;?></div></header>
-<main class="ai-shell"><?php show_flash();?><section class="panel" style="margin-bottom:18px"><div class="panel-head"><h2><i class="bi bi-grid"></i> Không gian làm việc TrolyAI</h2></div><div class="panel-body"><nav class="assistant-grid" style="margin:0"><a class="assistant-card" style="--assistant-color:#2563eb" href="<?=e(BASE_URL)?>trolyai.php"><span class="assistant-icon"><i class="bi bi-stars"></i></span><span><strong>Giao việc cho AI</strong><small>Trợ lý và nghiệp vụ CDS hiện có</small></span></a><?php if($isAdmin):?><a class="assistant-card" style="--assistant-color:#059669" href="<?=e(BASE_URL)?>drive_settings.php"><span class="assistant-icon"><i class="bi bi-cloud"></i></span><span><strong>Google Drive</strong><small>Cấu hình kho dùng chung; chưa có OAuth cá nhân</small></span></a><a class="assistant-card" style="--assistant-color:#7c3aed" href="<?=e(BASE_URL)?>ioffice_settings.php"><span class="assistant-icon"><i class="bi bi-inbox"></i></span><span><strong>Ủy quyền VNPT iOffice</strong><small>Két tài khoản; chưa tự động quét</small></span></a><?php endif;?></nav><p class="help">Google Docs/Sheets/Slides, kho Skills mở rộng và tác vụ chạy nền chưa được tích hợp.</p></div></section>
+<header class="ai-top"><div class="ai-top-inner"><a class="ai-brand" href="<?=e(BASE_URL)?>trolyai_legacy.php"><i class="bi bi-stars"></i><span><strong>TRỢ LÝ AI</strong><small>Hỗ trợ công việc trong hệ sinh thái CDS</small></span></a><?php if($isAdmin):?><span class="head-actions"><a class="ai-settings" href="<?=e(BASE_URL)?>trolyai_legacy.php?templates=1"><i class="bi bi-file-earmark-word"></i> Mẫu văn bản</a><a class="ai-settings" href="<?=e(BASE_URL)?>trolyai_legacy.php?settings=1"><i class="bi bi-gear"></i> Cấu hình</a></span><?php endif;?></div></header>
+<main class="ai-shell"><?php show_flash();?><section class="panel" style="margin-bottom:18px"><div class="panel-head"><h2><i class="bi bi-grid"></i> Không gian làm việc TrolyAI</h2></div><div class="panel-body"><nav class="assistant-grid" style="margin:0"><a class="assistant-card" style="--assistant-color:#2563eb" href="<?=e(BASE_URL)?>trolyai_legacy.php"><span class="assistant-icon"><i class="bi bi-stars"></i></span><span><strong>Giao việc cho AI</strong><small>Trợ lý và nghiệp vụ CDS hiện có</small></span></a><?php if($isAdmin):?><a class="assistant-card" style="--assistant-color:#059669" href="<?=e(BASE_URL)?>drive_settings.php"><span class="assistant-icon"><i class="bi bi-cloud"></i></span><span><strong>Google Drive</strong><small>Cấu hình kho dùng chung; chưa có OAuth cá nhân</small></span></a><a class="assistant-card" style="--assistant-color:#7c3aed" href="<?=e(BASE_URL)?>ioffice_settings.php"><span class="assistant-icon"><i class="bi bi-inbox"></i></span><span><strong>Ủy quyền VNPT iOffice</strong><small>Két tài khoản; chưa tự động quét</small></span></a><?php endif;?></nav><p class="help">Google Docs/Sheets/Slides, kho Skills mở rộng và tác vụ chạy nền chưa được tích hợp.</p></div></section>
 <?php if($showTemplates):?>
-<section class="panel settings-card"><div class="panel-head"><h2><i class="bi bi-collection"></i> Thư viện mẫu văn bản</h2><a href="trolyai.php?assistant=vanban">Quay lại</a></div><div class="panel-body">
+<section class="panel settings-card"><div class="panel-head"><h2><i class="bi bi-collection"></i> Thư viện mẫu văn bản</h2><a href="trolyai_legacy.php?assistant=vanban">Quay lại</a></div><div class="panel-body">
 <form method="post" enctype="multipart/form-data"><input type="hidden" name="action" value="upload_template"><input type="hidden" name="csrf" value="<?=e($csrf)?>">
 <div class="field"><label>Loại văn bản</label><select name="template_type"><?php foreach($templateTypes as$key=>$label):?><option value="<?=e($key)?>"><?=e($label)?></option><?php endforeach;?></select></div>
 <div class="field"><label>Tên mẫu</label><input name="template_name" required maxlength="120" placeholder="Ví dụ: Kế hoạch tổ chức hoạt động giáo dục"></div>
@@ -65,7 +65,7 @@ $documentProfile=(array)($settings['document_profile']??[]);
 <?php foreach(array_reverse($documentTemplates) as$t):?><div class="template-row"><div><span class="badge"><?=e($t['type_label']??'')?></span> <strong><?=e($t['name']??'')?></strong><div class="help"><?=e($t['original_name']??'')?> · <?=e($t['created_by']??'')?> · <?=e(substr((string)($t['created_at']??''),0,10))?></div></div><form method="post" onsubmit="return confirm('Xóa mẫu văn bản này?')"><input type="hidden" name="action" value="delete_template"><input type="hidden" name="csrf" value="<?=e($csrf)?>"><input type="hidden" name="template_id" value="<?=e($t['id']??'')?>"><button class="copy" style="color:#dc2626"><i class="bi bi-trash"></i> Xóa</button></form></div><?php endforeach;?>
 </div></div></section>
 <?php elseif($showSettings):?>
-<section class="panel settings-card" style="margin-bottom:18px"><div class="panel-head"><h2><i class="bi bi-building-gear"></i> Thông tin đơn vị và người ký</h2><a href="trolyai.php">Quay lại</a></div><div class="panel-body">
+<section class="panel settings-card" style="margin-bottom:18px"><div class="panel-head"><h2><i class="bi bi-building-gear"></i> Thông tin đơn vị và người ký</h2><a href="trolyai_legacy.php">Quay lại</a></div><div class="panel-body">
 <div class="legal-version"><i class="bi bi-patch-check-fill"></i><span><b>Bộ thể thức đang áp dụng: Nghị định 30/2020/NĐ-CP.</b><br>Thông tin dưới đây được tự điền khi chọn loại văn bản. Ô còn trống sẽ được đánh dấu cần bổ sung, AI không tự suy đoán.</span></div>
 <form method="post"><input type="hidden" name="action" value="save_document_profile"><input type="hidden" name="csrf" value="<?=e($csrf)?>"><div class="profile-grid">
 <?php foreach(['supervising_agency'=>'Cơ quan chủ quản','issuing_agency'=>'Đơn vị ban hành','abbreviation'=>'Tên viết tắt đơn vị','location'=>'Địa danh ban hành','signer_name'=>'Họ tên người ký','signer_title'=>'Chức vụ người ký','document_symbol'=>'Ký hiệu thường dùng','academic_year'=>'Năm học'] as$key=>$label):?><div class="field"><label><?=e($label)?></label><input name="<?=e($key)?>" value="<?=e($documentProfile[$key]??'')?>" maxlength="180"></div><?php endforeach;?></div>
