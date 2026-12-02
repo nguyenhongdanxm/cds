@@ -1,5 +1,7 @@
 <?php
 ini_set('display_errors', '0');
+// Standalone credential page: do not inject global scripts or SVG UI under strict CSP.
+define('CDS_GLOBAL_UI_BUFFERED', true);
 require_once __DIR__ . '/includes/auth.php';
 require_login();
 $user = current_user();
@@ -39,7 +41,7 @@ $status = cds_ioffice_vault_status();
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tài khoản iOffice – CDS</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#182a42;font:16px/1.6 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:24px}header{background:linear-gradient(120deg,#273d71,#176c85);color:white;padding:24px;border-radius:20px}h1{margin:0;font-size:26px}h2{font-size:19px}section{background:white;padding:24px;margin-top:18px;border:1px solid #dce4ef;border-radius:16px}a{color:#255a93}header a{color:white}label{display:block;font-weight:600;margin-top:16px}input:not([type=checkbox]){width:100%;font:inherit;padding:12px;border:1px solid #aab9cb;border-radius:8px}button{background:#215b91;color:white;font:inherit;border:0;border-radius:9px;padding:12px 20px;margin-top:20px}button:disabled{opacity:.5}small{color:#52647b}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #e4eaf2}.alert{padding:12px;border:1px solid #9bb1cb;border-radius:8px;margin-top:16px}.alert-danger{background:#fff1f1}.alert-success{background:#ecfff4}code{overflow-wrap:anywhere}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
-</style></head><body><main><header><a href="vanban.php">← Văn bản</a><h1>Tài khoản VNPT iOffice</h1><p>Lưu tài khoản trên hosting CDS để chuẩn bị kết nối đọc văn bản.</p></header>
+</style></head><body><main><header><a href="trolyai.php#connections">← TrolyAI Workspace</a> · <a href="vanban.php">Văn bản</a><h1>Tài khoản VNPT iOffice</h1><p>Lưu tài khoản trên hosting CDS để chuẩn bị kết nối đọc văn bản.</p></header>
 <?php show_flash(); ?>
 <section><h2>Trạng thái</h2><table><tr><th>Kho tài khoản</th><td><?= e($status['message']) ?></td></tr><tr><th>Tài khoản</th><td><?= $status['saved'] ? 'Đã lưu mã hóa' : 'Chưa xác nhận có tài khoản sử dụng được' ?></td></tr><tr><th>Tự đăng nhập và cập nhật văn bản</th><td>Chưa triển khai bộ thu thập</td></tr></table><p><small>Chỉ lưu tài khoản chưa kích hoạt lịch cập nhật. CAPTCHA hoặc OTP vẫn cần người dùng xác nhận khi iOffice yêu cầu.</small></p></section>
 <section><h2><?= $status['saved'] ? 'Thay tài khoản đã lưu' : 'Lưu tài khoản' ?></h2><p>Dịch vụ: <strong>vpdttq.vnptioffice.vn</strong>. Tài khoản dùng cho bộ thu thập đọc văn bản của CDS. Mật khẩu đã lưu không được hiển thị lại.</p>
