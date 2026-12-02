@@ -67,7 +67,7 @@
         body: multipart ? values : JSON.stringify({ ...values, ...payload })
       });
       const { data } = await jsonResponse(response);
-      if (operation !== 'document.publish') {
+      if (operation !== 'document.publish' && operation !== 'data.preview') {
         records = data;
         renderLists();
       }
@@ -153,6 +153,12 @@
     });
   });
 
+  byId('tw-ioffice-import')?.addEventListener('click', () => {
+    showTab('tasks');
+    byId('tw-import-tasks').open = true;
+    byId('tw-task-import').querySelector('input[type="file"]').focus();
+  });
+
   function configure(preferred = task.value) {
     const labels = config.assistants[assistant.value]?.tasks || {};
     task.replaceChildren(...Object.entries(labels).map(([value, label]) => new Option(label, value)));
@@ -166,6 +172,85 @@
     });
     input.placeholder = dataMode ? 'Hỏi về nguồn, lớp và thời gian đã chọn'
       : 'Nhập công việc muốn AI thực hiện';
+  }
+
+  const dataControls = {
+    data_source: 'aiDataSource', data_from: 'aiDataFrom', data_to: 'aiDataTo', data_class: 'aiDataClass'
+  };
+  function schoolFilters() {
+    return Object.fromEntries(Object.entries(dataControls).map(([key, id]) => [key, byId(id).value]));
+  }
+
+  const dataLabels = {
+    total: 'Tổng', active: 'Đang công tác', male: 'Nam', female: 'Nữ',
+    gender_unknown: 'Chưa khai báo giới tính', classes_with_students: 'Lớp có học sinh',
+    by_class: 'Theo lớp', by_ethnicity: 'Theo dân tộc', by_position: 'Theo chức vụ',
+    meals: 'Theo bữa', by_day: 'Theo ngày', report_count: 'Số phiếu',
+    locked_rice_kg: 'Gạo đã chốt (kg)', meal_total: 'Tổng suất ăn', visits: 'Số lượt',
+    unique_students: 'Số học sinh', recorded: 'Tiết đã ghi', signed: 'Đã ký',
+    unsigned_recorded: 'Đã ghi, chưa ký', by_teacher: 'Theo giáo viên', by_status: 'Theo trạng thái',
+    sang: 'Sáng', trua: 'Trưa', toi: 'Tối', note: 'Ghi chú'
+  };
+  function metrics(data) {
+    const list = document.createElement('dl');
+    for (const [key, value] of Object.entries(data)) {
+      const label = document.createElement('dt');
+      const item = document.createElement('dd');
+      label.textContent = dataLabels[key] || key;
+      if (value && typeof value === 'object') {
+        if (Object.keys(value).length) item.append(metrics(value));
+        else item.textContent = 'Không có bản ghi';
+      } else {
+        item.textContent = typeof value === 'number' ? value.toLocaleString('vi-VN') : String(value ?? '—');
+      }
+      list.append(label, item);
+    }
+    return list;
+  }
+
+  const preview = byId('tw-data-preview');
+  if (preview) {
+    const results = byId('tw-data-results');
+    let previewVersion = 0;
+    Object.values(dataControls).forEach((id) => byId(id).addEventListener('change', () => {
+      previewVersion++;
+      results.hidden = true;
+      results.replaceChildren();
+    }));
+    preview.addEventListener('click', async () => {
+      const version = ++previewVersion;
+      preview.disabled = true;
+      results.hidden = false;
+      results.textContent = 'Đang đọc số liệu CDS…';
+      try {
+        const snapshot = await workspace('data.preview', schoolFilters());
+        if (version !== previewVersion) return;
+        results.replaceChildren();
+        const stamp = document.createElement('p');
+        stamp.className = 'tw-help';
+        stamp.textContent = 'Truy xuất ' + new Date(snapshot.retrieved_at).toLocaleString('vi-VN');
+        results.append(stamp);
+        for (const source of Object.values(snapshot.datasets)) {
+          const section = document.createElement('details');
+          const title = document.createElement('summary');
+          title.textContent = source.label;
+          section.append(title);
+          section.open = true;
+          if (source.unavailable) {
+            const message = document.createElement('p');
+            message.textContent = source.note;
+            section.append(message);
+          } else {
+            section.append(metrics(source.data));
+          }
+          results.append(section);
+        }
+      } catch (error) {
+        if (version === previewVersion) results.textContent = error.message;
+      } finally {
+        preview.disabled = false;
+      }
+    });
   }
 
   function clearContext() {
@@ -294,9 +379,7 @@
         template_id: job.assistant === 'vanban' ? template.value : ''
       };
       if (dataMode) {
-        for (const [key, id] of Object.entries({
-          data_source: 'aiDataSource', data_from: 'aiDataFrom', data_to: 'aiDataTo', data_class: 'aiDataClass'
-        })) data[key] = byId(id).value;
+        Object.assign(data, schoolFilters());
       } else {
         data.reference = [reference.value.trim(), context?.content].filter(Boolean).join('\n\n');
         if (source) form.append('source_document', source);

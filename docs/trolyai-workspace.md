@@ -18,6 +18,11 @@ Mở **Kho kỹ năng** để tìm theo tên hoặc lọc theo nhóm. Kho có 38
 
 Các kỹ năng này đi cùng mã nguồn và xuất hiện sau khi cập nhật website. Chúng không chiếm 30 chỗ của kỹ năng cá nhân. Mở **Kỹ năng cá nhân · Tạo và nhập thêm** để chỉnh, xóa hoặc nhập kỹ năng riêng.
 
+## Kết nối và thao tác
+
+- **CSDL nhà trường** dùng đăng nhập CDS. Các lối tắt Tổng quan, Thống kê, Học sinh, Giáo viên và Lớp/khối xuất hiện theo quyền đã cấp. Người có quyền trợ lý dữ liệu và nguồn phù hợp chọn **Xem và phân tích số liệu**, đặt bộ lọc rồi chọn **Xem số liệu CDS** để đọc số tổng hợp trực tiếp hoặc gửi yêu cầu phân tích cho AI. Bước xem số liệu không gọi mô hình AI.
+- **VNPT iOffice** có đường dẫn tới cổng Tuyên Quang để đăng nhập trực tiếp và các nút nhập công việc CSV hoặc mở kỹ năng tóm tắt văn bản từ hồ sơ do người dùng cung cấp. Cấu hình tài khoản mã hóa hiện dành cho quản trị viên. Kết nối và đồng bộ trực tiếp cần cấu hình tích hợp của đơn vị.
+
 ## Mốc triển khai
 
 Đối chiếu ghi chú AWord Mini 1.0.96 trong gói AWordMini.zip và cây mã nguồn `nguyenhongdanhg/TrolyAI` tại `794367fa`. CDS sử dụng luồng và quyền riêng của nó. Mốc này hoàn thiện các luồng công việc, nhập liệu, soạn thảo và kỹ năng nội dung. Phần còn lại gồm OAuth Google cá nhân, biên tập qua API Sheets/Slides, kết nối iOffice chính thức và kiểm tra khóa/tài khoản thật trên cPanel. Các cơ chế gắn với Windows và giấy phép AWord Mini thuộc ứng dụng gốc.
