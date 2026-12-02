@@ -6,14 +6,14 @@
   var assistant=$('aiAssistant'),task=$('aiTask'),source=$('aiSourceFile'),files=$('aiReferenceFiles'),
       input=$('aiInput'),reference=$('aiReference'),result=$('aiResult'),status=$('aiStatus'),
       copy=$('aiCopy'),download=$('aiDownload'),submit=$('aiSubmit'),template=$('aiTemplate');
-  var lastResult='',lastTemplate='',workspaceLoaded=false;
+  var lastResult='',lastTemplate='',lastPrompt='',workspaceLoaded=false,saveResult=$('tw-save-result');
   function text(el,str){if(el)el.textContent=String(str==null?'':str)}
   function setError(message){text(status,message);if(status)status.classList.add('tw-error')}
   function clearError(){if(status)status.classList.remove('tw-error')}
   function showTab(tab){
     document.querySelectorAll('.tw-panel').forEach(function(p){p.classList.toggle('active',p.id==='tw-panel-'+tab)});
     document.querySelectorAll('.tw-nav').forEach(function(n){var yes=n.dataset.tab===tab;n.classList.toggle('active',yes);n.setAttribute('aria-current',yes?'page':'false')});
-    if((tab==='tasks'||tab==='notes')&&!workspaceLoaded)loadWorkspace();
+    if((tab==='tasks'||tab==='notes'||tab==='history')&&!workspaceLoaded)loadWorkspace();
   }
   document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.tab)})});
   document.querySelectorAll('[data-open-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.openTab)})});
@@ -46,7 +46,7 @@
     if(dataMode)[['data_source','aiDataSource'],['data_from','aiDataFrom'],['data_to','aiDataTo'],['data_class','aiDataClass']].forEach(function(p){var el=$(p[1]);if(el)f.append(p[0],el.value)});
     if(!dataMode&&source&&source.files[0])f.append('source_document',source.files[0]);
     if(!dataMode&&files)Array.from(files.files).forEach(function(v){f.append('references[]',v)});
-    submit.disabled=true;lastResult='';lastTemplate='';if(copy)copy.disabled=true;if(download)download.disabled=true;
+    submit.disabled=true;lastPrompt=prompt;if(saveResult)saveResult.disabled=true;lastResult='';lastTemplate='';if(copy)copy.disabled=true;if(download)download.disabled=true;
     result.className='tw-output empty';text(result,'Đang xử lý yêu cầu...');text(status,'Đang kết nối máy chủ AI...');
     try{
       var response=await fetch('ai_api.php',{method:'POST',credentials:'same-origin',body:f,headers:{'Accept':'application/json'}});
@@ -61,10 +61,17 @@
         result.appendChild(block);
       }
       if(copy)copy.disabled=!lastResult;
+      if(saveResult)saveResult.disabled=!lastResult||!lastPrompt;
       if(download)download.disabled=!lastResult||assistant.value!=='vanban';
       text(status,'Hoàn thành. Hãy kiểm tra kết quả trước khi sử dụng.');
     }catch(e){result.className='tw-output empty';text(result,'Không lấy được kết quả.');setError('Lỗi: '+e.message)}
     finally{submit.disabled=false}
+  });
+  if(saveResult)saveResult.addEventListener('click',async function(){
+    if(!lastResult||!lastPrompt)return;
+    saveResult.disabled=true;
+    try{renderWorkspace(await workspace('history.create',{prompt:lastPrompt,answer:lastResult}));text(status,'Đã lưu lịch sử riêng.')}
+    catch(e){setError(e.message);saveResult.disabled=false}
   });
   if(copy)copy.addEventListener('click',async function(){
     if(!lastResult)return;try{await navigator.clipboard.writeText(lastResult);text(status,'Đã sao chép.')}
@@ -92,6 +99,19 @@
   }
   function renderWorkspace(data){
     workspaceLoaded=true;
+    var history=$('tw-history-list');
+    if(history){
+      history.replaceChildren();
+      (data.history||[]).forEach(function(h){
+        var row=document.createElement('div');row.className='tw-item';
+        var left=document.createElement('div'),title=document.createElement('strong'),body=document.createElement('p');
+        text(title,h.prompt);text(body,h.answer);left.append(title,body);
+        var actions=document.createElement('div');actions.className='tw-row';
+        actions.append(button('Tiếp tục',function(){if(!input||!reference)return;showTab('chat');input.value=h.prompt;reference.value=h.answer;input.focus()}),button('Xóa',function(){if(confirm('Xóa hội thoại?'))mutate('history.delete',{id:h.id})}));
+        row.append(left,actions);history.appendChild(row);
+      });
+      if(!history.children.length)text(history,'Chưa lưu hội thoại.');
+    }
     var tasks=$('tw-task-list'),notes=$('tw-note-list');
     if(tasks){
       tasks.replaceChildren();
@@ -115,7 +135,7 @@
         var row=document.createElement('div');row.className='tw-item';
         var left=document.createElement('div'),title=document.createElement('strong');text(title,n.title);left.appendChild(title);
         var body=document.createElement('p');text(body,n.content);left.appendChild(body);
-        row.appendChild(left);row.appendChild(button('Xóa',function(){if(confirm('Xóa ghi chú này?'))mutate('note.delete',{id:n.id})}));notes.appendChild(row);
+        row.appendChild(left);row.appendChild(button('Dùng cho AI',function(){if(!reference)return;showTab('chat');reference.value+=(reference.value?'\n\n':'')+n.title+'\n'+n.content;input.focus()}));row.appendChild(button('Xóa',function(){if(confirm('Xóa ghi chú này?'))mutate('note.delete',{id:n.id})}));notes.appendChild(row);
       });
     }
   }
