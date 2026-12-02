@@ -1,0 +1,39 @@
+name: TrolyAI Workspace checks
+on:
+  pull_request:
+    paths:
+      - 'trolyai.php'
+      - 'trolyai_legacy.php'
+      - 'trolyai_workspace_api.php'
+      - 'includes/trolyai_workspace_store.php'
+      - 'assets/trolyai-workspace.js'
+      - 'assets/trolyai-workspace.css'
+      - 'tests/trolyai_workspace_test.php'
+      - 'tools/deploy_cds.php'
+      - '.github/workflows/trolyai-workspace.yml'
+  workflow_dispatch:
+jobs:
+  syntax-and-workspace:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP and JavaScript syntax checks
+        run: |
+          php -l trolyai.php
+          php -l trolyai_legacy.php
+          php -l trolyai_workspace_api.php
+          php -l includes/trolyai_workspace_store.php
+          php -l tools/deploy_cds.php
+          node --check assets/trolyai-workspace.js
+      - name: User isolation and storage regression tests
+        run: php tests/trolyai_workspace_test.php

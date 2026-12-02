@@ -2,91 +2,101 @@
 require_once __DIR__.'/includes/auth.php';
 require_once __DIR__.'/includes/ai_service.php';
 require_once __DIR__.'/includes/ai_document_templates.php';
-require_module('trolyai', 'view');
-$user = current_user() ?? [];
-$isAdmin = ($user['role'] ?? '') === 'admin';
-$catalog = cds_ai_assistants();
-$available = array_filter($catalog, fn($item)=>$isAdmin || can_perm($item['permission']));
-if (empty($_SESSION['ai_csrf'])) $_SESSION['ai_csrf'] = bin2hex(random_bytes(24));
-$csrf = (string)$_SESSION['ai_csrf'];
-require_once __DIR__.'/includes/ai_school_data.php';
-$selected = trim((string)($_GET['assistant'] ?? ''));
-if (!isset($available[$selected])) $selected = array_key_first($available) ?? '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_settings') {
-    if (!$isAdmin || !hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) { http_response_code(403); exit('Không có quyền thực hiện.'); }
-    try{if(cds_ai_save_settings($_POST))flash('Đã lưu cấu hình và trạng thái bật/tắt các nền tảng AI.','success');else flash('Không lưu được cấu hình. Kiểm tra quyền ghi thư mục cds_private.','danger');}
-    catch(InvalidArgumentException $e){flash($e->getMessage(),'danger');}
-    header('Location: '.BASE_URL.'trolyai.php?settings=1'); exit;
-}
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_document_profile') {
-    if (!$isAdmin || !hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) { http_response_code(403); exit('Không có quyền thực hiện.'); }
-    $ok=cds_ai_save_document_profile($_POST);
-    flash($ok?'Đã lưu thông tin đơn vị dùng để tự điền văn bản.':'Không lưu được thông tin đơn vị.',$ok?'success':'danger');
-    header('Location: '.BASE_URL.'trolyai.php?settings=1');exit;
-}
-if($_SERVER['REQUEST_METHOD']==='POST'&&($_POST['action']??'')==='upload_template'){
-    if(!$isAdmin||!hash_equals($csrf,(string)($_POST['csrf']??''))){http_response_code(403);exit('Không có quyền thực hiện.');}
-    $res=cds_ai_template_upload($_FILES['template_file']??[],trim((string)($_POST['template_type']??'')),trim((string)($_POST['template_name']??'')),$user);
-    flash(!empty($res['ok'])?'Đã thêm mẫu văn bản.':($res['message']??'Không thêm được mẫu.'),!empty($res['ok'])?'success':'danger');
-    header('Location: '.BASE_URL.'trolyai.php?templates=1');exit;
-}
-if($_SERVER['REQUEST_METHOD']==='POST'&&($_POST['action']??'')==='delete_template'){
-    if(!$isAdmin||!hash_equals($csrf,(string)($_POST['csrf']??''))){http_response_code(403);exit('Không có quyền thực hiện.');}
-    $ok=cds_ai_template_delete(trim((string)($_POST['template_id']??'')));flash($ok?'Đã xóa mẫu văn bản.':'Không xóa được mẫu.',$ok?'success':'danger');
-    header('Location: '.BASE_URL.'trolyai.php?templates=1');exit;
-}
-$settings = cds_ai_settings();
-$providers = cds_ai_provider_catalog();
-$showSettings = $isAdmin && isset($_GET['settings']);
-$showTemplates=$isAdmin&&isset($_GET['templates']);
-$documentTemplates=cds_ai_template_all();
-$selectableTemplates=cds_ai_selectable_templates();
-$templateTypes=cds_ai_template_types();
-$documentProfile=(array)($settings['document_profile']??[]);
-?><!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trợ lý AI – <?=e(SCHOOL_SHORT)?></title>
+require_module('trolyai','view');
+$user=(array)(current_user()??[]);
+$isAdmin=($user['role']??'')==='admin';
+$assistants=cds_ai_assistants();
+$available=array_filter($assistants, static fn($a)=>can_perm((string)$a['permission']));
+if(empty($_SESSION['ai_csrf']))$_SESSION['ai_csrf']=bin2hex(random_bytes(24));
+if(empty($_SESSION['trolyai_workspace_csrf']))$_SESSION['trolyai_workspace_csrf']=bin2hex(random_bytes(24));
+$settings=cds_ai_settings();
+$providers=cds_ai_active_providers($settings);
+$templateList=cds_ai_selectable_templates();
+$navigation=[
+    ['chat','bi-chat-left-dots','Trợ lý AI'],
+    ['tasks','bi-kanban','Công việc'],
+    ['notes','bi-journal-text','Ghi chú & bộ nhớ'],
+    ['connections','bi-plug','Kết nối tài khoản'],
+    ['skills','bi-grid','Kho kỹ năng'],
+];
+?><!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="same-origin"><title>TrolyAI Workspace – <?=e(SCHOOL_SHORT)?></title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<style>
-:root{--ink:#172033;--muted:#64748b;--line:#dbe3ec;--purple:#6d28d9;--bg:#f3f5fb}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,sans-serif}.ai-top{background:linear-gradient(125deg,#39206e,#6d28d9 58%,#2563eb);color:#fff}.ai-top-inner,.ai-shell{width:min(1240px,calc(100% - 32px));margin:auto}.ai-top-inner{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 0}.ai-brand{display:flex;align-items:center;gap:13px;color:#fff;text-decoration:none}.ai-brand>i{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#ffffff20;font-size:24px}.ai-brand strong,.ai-brand small{display:block}.ai-brand strong{font-size:22px}.ai-brand small{margin-top:3px;color:#e9ddff}.ai-settings{padding:10px 14px;border:1px solid #ffffff50;border-radius:11px;color:#fff;text-decoration:none;font-weight:700}.ai-shell{padding:25px 0 40px}.hero{margin-bottom:18px}.hero h1{margin:0 0 7px;font-size:27px}.hero p{margin:0;color:var(--muted)}.assistant-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}.assistant-card{position:relative;display:flex;gap:13px;padding:18px;border:1px solid var(--line);border-radius:17px;background:#fff;color:var(--ink);text-decoration:none;box-shadow:0 6px 22px #18243b0a}.assistant-card:hover,.assistant-card.active{border-color:var(--assistant-color);box-shadow:0 10px 28px #18243b14;transform:translateY(-1px)}.assistant-icon{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:15px;background:color-mix(in srgb,var(--assistant-color) 11%,white);color:var(--assistant-color);font-size:23px}.assistant-card strong,.assistant-card small{display:block}.assistant-card strong{font-size:15px}.assistant-card small{margin-top:5px;color:var(--muted);line-height:1.4}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.panel{border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 8px 26px #18243b0b;overflow:hidden}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;border-bottom:1px solid #e9edf3}.panel-head h2{margin:0;font-size:17px}.panel-body{padding:18px}.field{margin-bottom:15px}.field label{display:block;margin-bottom:6px;font-size:13px;font-weight:800}.field select,.field textarea,.field input{width:100%;border:1px solid #cfd8e3;border-radius:11px;background:#fff;color:var(--ink);font:inherit;outline:0}.field select,.field input{height:44px;padding:0 12px}.field textarea{min-height:225px;padding:12px;resize:vertical;line-height:1.55}.field textarea.reference{min-height:105px}.field select:focus,.field textarea:focus,.field input:focus{border-color:#7c3aed;box-shadow:0 0 0 3px #7c3aed16}.actions{display:flex;align-items:center;gap:10px}.primary{min-height:44px;padding:0 18px;border:0;border-radius:11px;background:linear-gradient(135deg,#6d28d9,#2563eb);color:#fff;font-weight:800;cursor:pointer}.primary:disabled{opacity:.55}.status{color:var(--muted);font-size:13px}.result{min-height:428px;padding:18px;white-space:pre-wrap;line-height:1.65}.result.doc-preview{background:#e7ebf1;padding:20px;overflow:auto;white-space:normal}.document-paper{box-sizing:border-box;width:100%;max-width:210mm;min-height:297mm;margin:0 auto;padding:clamp(30px,5vw,76px) clamp(22px,3vw,48px) clamp(30px,5vw,76px) clamp(30px,4vw,70px);background:#fff;color:#000;box-shadow:0 4px 18px #0f172a20;font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.15}.official-header{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;margin-bottom:22px;font-size:12.5pt;text-align:center;line-height:1.25}.official-left>div:first-child,.official-right>div:first-child{font-weight:700;text-transform:uppercase}.official-right>div:nth-child(2){font-weight:700}.official-center{text-align:center}.official-body p{margin:0 0 6pt;text-align:justify}.official-body .doc-paragraph{text-indent:1cm}.official-body .doc-main-title,.official-body .doc-subtitle{text-align:center;text-indent:0;font-weight:700}.official-body .doc-main-title{margin-top:12pt;font-size:14pt;text-transform:uppercase}.official-body .doc-subtitle{font-size:14pt}.official-body .doc-basis{font-style:italic;text-indent:0}.official-body .doc-article{font-weight:400;text-indent:0}.official-body .doc-article::first-line{font-weight:700}.official-body .doc-section{font-weight:700;text-align:left;text-indent:0}.official-body .doc-signature{margin-left:55%;font-weight:700;text-align:center;text-indent:0}.doc-space{height:6pt}.result.empty{display:grid;place-items:center;color:#94a3b8;text-align:center}.copy{padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}.copy:disabled{opacity:.45}.head-actions{display:flex;gap:8px;flex-wrap:wrap}.template-list{display:grid;gap:10px}.template-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:12px}.badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:12px;font-weight:800}.file-note{padding:11px 13px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:13px;line-height:1.5}.notice{padding:13px 15px;border-radius:12px;background:#fff7ed;color:#9a3412}.settings-card{max-width:760px;margin:auto}.switch{display:flex;align-items:center;gap:8px}.help{font-size:12px;color:var(--muted)}@media(max-width:850px){.assistant-grid,.workspace{grid-template-columns:1fr}.ai-top-inner,.ai-shell{width:min(100% - 20px,1240px)}.ai-brand small{display:none}.field textarea{min-height:180px}.result{min-height:260px}}
-.settings-card{max-width:920px}.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.workflow-guide{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:15px}.workflow-guide div{padding:11px;border:1px solid #e3e8f0;border-radius:11px;background:#f8fafc;font-size:12px;line-height:1.4;color:#475569}.workflow-guide b{display:block;margin-bottom:3px;color:#172033}.legal-version{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin-bottom:16px;border-radius:12px;background:#eef6ff;color:#174ea6;font-size:13px;line-height:1.45}@media(max-width:850px){.profile-grid,.workflow-guide{grid-template-columns:1fr}}
-</style></head><body>
-<?php require_once __DIR__.'/includes/module_switcher.php'; ?>
-<header class="ai-top"><div class="ai-top-inner"><a class="ai-brand" href="<?=e(BASE_URL)?>trolyai.php"><i class="bi bi-stars"></i><span><strong>TRỢ LÝ AI</strong><small>Hỗ trợ công việc trong hệ sinh thái CDS</small></span></a><?php if($isAdmin):?><span class="head-actions"><a class="ai-settings" href="<?=e(BASE_URL)?>trolyai.php?templates=1"><i class="bi bi-file-earmark-word"></i> Mẫu văn bản</a><a class="ai-settings" href="<?=e(BASE_URL)?>trolyai.php?settings=1"><i class="bi bi-gear"></i> Cấu hình</a></span><?php endif;?></div></header>
-<main class="ai-shell"><?php show_flash();?><section class="panel" style="margin-bottom:18px"><div class="panel-head"><h2><i class="bi bi-grid"></i> Không gian làm việc TrolyAI</h2></div><div class="panel-body"><nav class="assistant-grid" style="margin:0"><a class="assistant-card" style="--assistant-color:#2563eb" href="<?=e(BASE_URL)?>trolyai.php"><span class="assistant-icon"><i class="bi bi-stars"></i></span><span><strong>Giao việc cho AI</strong><small>Trợ lý và nghiệp vụ CDS hiện có</small></span></a><?php if($isAdmin):?><a class="assistant-card" style="--assistant-color:#059669" href="<?=e(BASE_URL)?>drive_settings.php"><span class="assistant-icon"><i class="bi bi-cloud"></i></span><span><strong>Google Drive</strong><small>Cấu hình kho dùng chung; chưa có OAuth cá nhân</small></span></a><a class="assistant-card" style="--assistant-color:#7c3aed" href="<?=e(BASE_URL)?>ioffice_settings.php"><span class="assistant-icon"><i class="bi bi-inbox"></i></span><span><strong>Ủy quyền VNPT iOffice</strong><small>Két tài khoản; chưa tự động quét</small></span></a><?php endif;?></nav><p class="help">Google Docs/Sheets/Slides, kho Skills mở rộng và tác vụ chạy nền chưa được tích hợp.</p></div></section>
-<?php if($showTemplates):?>
-<section class="panel settings-card"><div class="panel-head"><h2><i class="bi bi-collection"></i> Thư viện mẫu văn bản</h2><a href="trolyai.php?assistant=vanban">Quay lại</a></div><div class="panel-body">
-<form method="post" enctype="multipart/form-data"><input type="hidden" name="action" value="upload_template"><input type="hidden" name="csrf" value="<?=e($csrf)?>">
-<div class="field"><label>Loại văn bản</label><select name="template_type"><?php foreach($templateTypes as$key=>$label):?><option value="<?=e($key)?>"><?=e($label)?></option><?php endforeach;?></select></div>
-<div class="field"><label>Tên mẫu</label><input name="template_name" required maxlength="120" placeholder="Ví dụ: Kế hoạch tổ chức hoạt động giáo dục"></div>
-<div class="field"><label>Tệp mẫu</label><input type="file" name="template_file" required accept=".docx,.txt,.md"><div class="file-note"><b>Nên dùng DOCX.</b> Hệ thống giữ khổ giấy, lề, header/footer và kiểu chữ của mẫu. Có thể đặt <b>{{NOI_DUNG}}</b> tại vị trí muốn chèn phần AI soạn.</div></div>
-<button class="primary"><i class="bi bi-cloud-arrow-up"></i> Tải mẫu lên</button></form>
-<h3 style="margin:24px 0 12px">Mẫu đang sử dụng (<?=count($documentTemplates)?>)</h3><div class="template-list">
-<?php if(!$documentTemplates):?><div class="result empty" style="min-height:120px">Chưa có mẫu văn bản.</div><?php endif;?>
-<?php foreach(array_reverse($documentTemplates) as$t):?><div class="template-row"><div><span class="badge"><?=e($t['type_label']??'')?></span> <strong><?=e($t['name']??'')?></strong><div class="help"><?=e($t['original_name']??'')?> · <?=e($t['created_by']??'')?> · <?=e(substr((string)($t['created_at']??''),0,10))?></div></div><form method="post" onsubmit="return confirm('Xóa mẫu văn bản này?')"><input type="hidden" name="action" value="delete_template"><input type="hidden" name="csrf" value="<?=e($csrf)?>"><input type="hidden" name="template_id" value="<?=e($t['id']??'')?>"><button class="copy" style="color:#dc2626"><i class="bi bi-trash"></i> Xóa</button></form></div><?php endforeach;?>
-</div></div></section>
-<?php elseif($showSettings):?>
-<section class="panel settings-card" style="margin-bottom:18px"><div class="panel-head"><h2><i class="bi bi-building-gear"></i> Thông tin đơn vị và người ký</h2><a href="trolyai.php">Quay lại</a></div><div class="panel-body">
-<div class="legal-version"><i class="bi bi-patch-check-fill"></i><span><b>Bộ thể thức đang áp dụng: Nghị định 30/2020/NĐ-CP.</b><br>Thông tin dưới đây được tự điền khi chọn loại văn bản. Ô còn trống sẽ được đánh dấu cần bổ sung, AI không tự suy đoán.</span></div>
-<form method="post"><input type="hidden" name="action" value="save_document_profile"><input type="hidden" name="csrf" value="<?=e($csrf)?>"><div class="profile-grid">
-<?php foreach(['supervising_agency'=>'Cơ quan chủ quản','issuing_agency'=>'Đơn vị ban hành','abbreviation'=>'Tên viết tắt đơn vị','location'=>'Địa danh ban hành','signer_name'=>'Họ tên người ký','signer_title'=>'Chức vụ người ký','document_symbol'=>'Ký hiệu thường dùng','academic_year'=>'Năm học'] as$key=>$label):?><div class="field"><label><?=e($label)?></label><input name="<?=e($key)?>" value="<?=e($documentProfile[$key]??'')?>" maxlength="180"></div><?php endforeach;?></div>
-<button class="primary"><i class="bi bi-floppy"></i> Lưu thông tin đơn vị</button></form></div></section>
-<?php require __DIR__.'/includes/ai_provider_settings_view.php'; ?>
-<?php else:?>
-<section class="hero"><h1>Thầy cô cần hỗ trợ công việc gì?</h1><p>Chọn đúng trợ lý, nhập yêu cầu và kiểm tra kết quả trước khi sử dụng.</p></section>
-<?php if(!$available):?><div class="notice">Tài khoản chưa được cấp quyền sử dụng trợ lý nào.</div><?php else:?>
-<nav class="assistant-grid"><?php foreach($available as $key=>$item):?><a class="assistant-card <?=$key===$selected?'active':''?>" href="?assistant=<?=e($key)?>" style="--assistant-color:<?=e($item['color'])?>"><span class="assistant-icon"><i class="bi <?=e($item['icon'])?>"></i></span><span><strong><?=e($item['title'])?></strong><small><?=e($item['description'])?></small></span></a><?php endforeach;?></nav>
-<?php $item=$available[$selected];?><section class="workspace"><div class="panel"><div class="panel-head"><h2><?=e($item['title'])?></h2><span class="help">Không tự động lưu nội dung</span></div><div class="panel-body">
-<?php if($selected==='vanban'):?><div class="workflow-guide"><div><b>1. Chuẩn hoá</b>Tải văn bản lên để phân loại, căn chỉnh, sửa nội dung hoặc chỉ lỗi.</div><div><b>2. So sánh</b>Chọn văn bản chính và các văn bản chỉ đạo để đối chiếu, cập nhật.</div><div><b>3. Đầu ra</b>Xem bản chuẩn, sao chép hoặc tải Word để kiểm tra trước khi ký.</div></div><?php endif;?>
-<div class="field"><label for="aiRequestProvider">Nền tảng AI sử dụng</label><select id="aiRequestProvider"><option value="">Mặc định của hệ thống</option><?php foreach(cds_ai_active_providers($settings) as $key=>$meta):?><option value="<?=e($key)?>"><?=e($meta['label'])?></option><?php endforeach;?></select></div>
-<div class="field"><label>Tác vụ</label><select id="aiTask"><?php foreach($item['task_labels'] as $key=>$label):?><option value="<?=e($key)?>"><?=e($label)?></option><?php endforeach;?></select></div>
-<?php if($selected==='vanban'):?><div class="field"><label>Loại văn bản / mẫu trình bày</label><select id="aiTemplate"><option value="">Để AI phân loại theo nội dung</option><?php foreach($selectableTemplates as$t):?><option value="<?=e($t['id']??'')?>"><?=e((!empty($t['builtin'])?'Mẫu chuẩn — ':'Mẫu đơn vị — ').($t['type_label']??'').' — '.($t['name']??''))?></option><?php endforeach;?></select><div class="help">Mẫu chuẩn áp dụng bố cục theo Nghị định 30/2020/NĐ-CP; mẫu đơn vị giữ định dạng từ tệp quản trị tải lên.</div></div><div class="field"><label>Văn bản chính cần xử lý <span class="help">(DOCX, TXT, MD; tối đa 8 MB)</span></label><input id="aiSourceFile" type="file" accept=".docx,.txt,.md"></div><?php endif;?>
-<?php if($selected==='dulieu'): ?>
-<div class="file-note">Số liệu được lấy theo quyền tài khoản. Hồ sơ hiện có không phải bản chốt lịch sử. Chọn đúng thời gian và lớp trước khi hỏi.</div>
-<div class="field" style="margin-top:15px"><label>Nguồn số liệu</label><select id="aiDataSource"><option value="all">Tổng hợp các nguồn được cấp quyền</option><?php foreach(cds_ai_data_sources() as$key=>$source):?><option value="<?=e($key)?>"><?=e($source['label'])?></option><?php endforeach;?></select></div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label>Từ ngày</label><input type="date" id="aiDataFrom" value="<?=e(date('Y-m-01'))?>" max="<?=e(date('Y-m-d'))?>"></div><div class="field"><label>Đến ngày / thời điểm đánh giá</label><input type="date" id="aiDataTo" value="<?=e(date('Y-m-d'))?>" max="<?=e(date('Y-m-d'))?>"></div></div>
-<div class="field"><label>Lớp</label><select id="aiDataClass"><option value="">Tất cả lớp được cấp quyền</option><?php require_once __DIR__.'/includes/csdl_store.php';$dataScope=cds_ai_data_scope();foreach(cds_ai_data_classes()as$c):$className=(string)($c['name']??'');if($dataScope!==null&&!in_array($className,$dataScope,true))continue;?><option value="<?=e($className)?>"><?=e($className)?></option><?php endforeach;?></select></div>
-<div class="help">Ví dụ: “Tổng số học sinh, nam/nữ và nội trú theo lớp”; “Tổng suất ăn và gạo đã chốt trong thời gian đã chọn”; “Giáo viên nào còn bản ghi sổ đầu bài chưa ký?”. Tối đa 93 ngày/lần. Chưa hỗ trợ tính tiến độ PPCT và thu chi chủ nhiệm.</div>
-<?php endif; ?>
-<div class="field"><label>Nội dung hoặc yêu cầu</label><textarea id="aiInput" placeholder="Nhập mục đích xử lý, nội dung cần xây dựng hoặc dán toàn bộ văn bản tại đây..."></textarea></div><div class="field"><label>Chỉ đạo, kế hoạch hoặc yêu cầu cần đối chiếu <span class="help">(không bắt buộc)</span></label><textarea class="reference" id="aiReference" placeholder="Dán căn cứ, định hướng, yêu cầu cập nhật hoặc nội dung văn bản thứ hai..."></textarea></div><div class="field"><label>Tệp đối chiếu/tham chiếu <span class="help">(có thể chọn nhiều DOCX, TXT, MD; tối đa 8 MB/tệp)</span></label><input id="aiReferenceFiles" type="file" multiple accept=".docx,.txt,.md"></div><div class="actions"><button class="primary" id="aiSubmit"><i class="bi bi-stars"></i> Xử lý bằng AI</button><span class="status" id="aiStatus"></span></div></div></div><div class="panel"><div class="panel-head"><h2>Kết quả đề xuất</h2><span class="head-actions"><button class="copy" id="aiCopy" type="button"><i class="bi bi-copy"></i> Sao chép</button><?php if($selected==='vanban'):?><button class="copy" id="aiDownload" type="button" disabled><i class="bi bi-file-earmark-word"></i> Tải Word</button><?php endif;?></span></div><div class="result empty" id="aiResult"><span><i class="bi bi-chat-square-text" style="font-size:34px"></i><br><br>Kết quả sẽ hiển thị tại đây.<br>Thầy cô cần kiểm tra trước khi sử dụng.</span></div></div></section>
-<script>window.CDS_AI={csrf:<?=json_encode($csrf)?>,assistant:<?=json_encode($selected)?>};</script><script src="<?=e(BASE_URL)?>assets/ai-assistant.js?v=20261026-providers"></script>
-<?php endif;endif;?></main></body></html>
+<link href="<?=e(BASE_URL)?>assets/trolyai-workspace.css?v=20261202" rel="stylesheet"></head>
+<body class="tw-body">
+<div class="tw-layout">
+<aside class="tw-sidebar" aria-label="Điều hướng TrolyAI">
+<a class="tw-logo" href="<?=e(BASE_URL)?>trolyai.php"><i class="bi bi-stars"></i><span><strong>TrolyAI</strong><small>Không gian làm việc AI · CDS</small></span></a>
+<div><div class="tw-label">KHÔNG GIAN LÀM VIỆC</div><nav class="tw-side-nav">
+<?php foreach($navigation as $n):?><button type="button" class="tw-nav<?=$n[0]==='chat'?' active':''?>" data-tab="<?=e($n[0])?>" aria-controls="tw-panel-<?=e($n[0])?>"><i class="bi <?=e($n[1])?>"></i><?=e($n[2])?></button><?php endforeach;?>
+</nav></div>
+<div class="tw-side-bottom">
+<a href="<?=e(BASE_URL)?>"><i class="bi bi-grid"></i> Quay lại CDS</a>
+<a href="<?=e(BASE_URL)?>trolyai_legacy.php"><i class="bi bi-gear"></i> Giao diện và mẫu cũ</a>
+<?php if($isAdmin):?><a href="<?=e(BASE_URL)?>trolyai_legacy.php?settings=1"><i class="bi bi-cpu"></i> Cài đặt mô hình AI</a><?php endif;?>
+</div>
+</aside>
+<main class="tw-main">
+<div class="tw-top"><div class="tw-crumb">CDS / <strong>TrolyAI Workspace</strong></div><div class="tw-pill"><i class="bi bi-shield-check"></i> Đăng nhập chung CDS · <?=e((string)($user['name']??$user['full_name']??$user['username']??'Người dùng'))?></div></div>
+<?php show_flash();?>
+<section id="tw-panel-chat" class="tw-panel active" aria-label="Trợ lý AI">
+<div class="tw-hero"><div><h1>Hôm nay bạn muốn làm gì?</h1><p>Giao việc cho trợ lý AI, soạn văn bản, phân tích dữ liệu CDS và quản lý tài liệu trong một không gian thống nhất.</p></div><i class="bi bi-stars tw-hero-icon"></i></div>
+<div class="tw-grid">
+<button class="tw-quick" type="button" data-quick="vanban" data-task="draft"><i class="bi bi-file-earmark-word"></i><strong>Soạn văn bản</strong><span>Tạo kế hoạch, báo cáo, công văn</span></button>
+<button class="tw-quick" type="button" data-quick="vanban" data-task="standardize"><i class="bi bi-file-check"></i><strong>Chuẩn hóa Nghị định 30</strong><span>Rà soát thể thức và nội dung</span></button>
+<button class="tw-quick" type="button" data-quick="dulieu" data-task="ask"><i class="bi bi-bar-chart-line"></i><strong>Phân tích dữ liệu CDS</strong><span>Theo quyền tài khoản và thời gian</span></button>
+<button class="tw-quick" type="button" data-quick="phaply"><i class="bi bi-bank"></i><strong>Pháp lý giáo dục</strong><span>Đối chiếu các văn bản được cung cấp</span></button>
+<button class="tw-quick" type="button" data-quick="dayhoc"><i class="bi bi-mortarboard"></i><strong>Giảng dạy</strong><span>Kế hoạch bài dạy và câu hỏi</span></button>
+<button class="tw-quick" type="button" data-open-tab="tasks"><i class="bi bi-kanban"></i><strong>Quản lý công việc</strong><span>Ghi việc cần làm và đánh dấu hoàn thành</span></button>
+</div>
+<?php if(!$available):?><div class="tw-alert">Tài khoản chưa được cấp quyền sử dụng trợ lý AI. Hãy liên hệ quản trị CDS.</div><?php else:?>
+<div class="tw-work"><div class="tw-card"><div class="tw-card-head"><h2><i class="bi bi-chat-square-dots"></i> Giao nhiệm vụ cho AI</h2><span class="tw-tag"><?=!empty($settings['enabled'])?'Đã bật hệ thống AI':'AI chưa bật'?></span></div><div class="tw-card-body">
+<div class="tw-field"><span>Trợ lý</span><select id="aiAssistant"><?php foreach($available as $key=>$a):?><option value="<?=e($key)?>"><?=e($a['title'])?></option><?php endforeach;?></select></div>
+<div class="tw-field"><span>Nhiệm vụ</span><select id="aiTask"></select></div>
+<div class="tw-field"><span>Mô hình AI</span><select id="aiRequestProvider"><option value="">Mặc định hệ thống</option><?php foreach($providers as $key=>$p):?><option value="<?=e($key)?>"><?=e($p['label'])?></option><?php endforeach;?></select></div>
+<div class="tw-field" id="tw-template-wrap" hidden><span>Mẫu văn bản</span><select id="aiTemplate"><option value="">Tự nhận diện loại văn bản</option><?php foreach($templateList as $t):?><option value="<?=e((string)($t['id']??''))?>"><?=e((string)($t['type_label']??'').': '.(string)($t['name']??''))?></option><?php endforeach;?></select></div>
+<div class="tw-field" id="tw-data-wrap" hidden><div class="tw-info">Dữ liệu lấy theo quyền CDS, không ghi/sửa dữ liệu nguồn. Tối đa 93 ngày mỗi lần.</div><span>Nguồn dữ liệu</span>
+<select id="aiDataSource"><option value="all">Tất cả nguồn được cấp quyền</option>
+<?php require_once __DIR__.'/includes/ai_school_data.php';foreach(cds_ai_data_sources() as $key=>$source):?><option value="<?=e($key)?>"><?=e($source['label'])?></option><?php endforeach;?></select>
+<div class="tw-date-grid" style="margin-top:12px"><label class="tw-field"><span>Từ ngày</span><input type="date" id="aiDataFrom" value="<?=e(date('Y-m-01'))?>"></label><label class="tw-field"><span>Đến ngày</span><input type="date" id="aiDataTo" value="<?=e(date('Y-m-d'))?>"></label></div>
+<label class="tw-field"><span>Lớp</span><select id="aiDataClass"><option value="">Tất cả lớp được xem</option><?php require_once __DIR__.'/includes/csdl_store.php';$scope=cds_ai_data_scope();foreach(cds_ai_data_classes() as $class):$name=(string)($class['name']??'');if($scope!==null&&!in_array($name,$scope,true))continue;?><option value="<?=e($name)?>"><?=e($name)?></option><?php endforeach;?></select></label>
+</div>
+<label class="tw-field"><span>Yêu cầu</span><textarea id="aiInput" placeholder="Ví dụ: Soạn kế hoạch kiểm tra chuyên môn theo nội dung sau..."></textarea></label>
+<label class="tw-field" id="tw-reference-wrap"><span>Nội dung đối chiếu (không bắt buộc)</span><textarea id="aiReference" class="short" placeholder="Dán văn bản chỉ đạo, căn cứ hoặc ghi chú..."></textarea></label>
+<label class="tw-field" id="tw-source-wrap"><span>Văn bản chính (DOCX, TXT, MD; tối đa 8 MB)</span><input type="file" id="aiSourceFile" accept=".docx,.txt,.md"></label>
+<label class="tw-field" id="tw-files-wrap"><span>Tệp tham chiếu (DOCX, TXT, MD)</span><input type="file" id="aiReferenceFiles" multiple accept=".docx,.txt,.md"></label>
+<div class="tw-row"><button class="tw-action" id="aiSubmit" type="button"><i class="bi bi-stars"></i> Thực hiện</button><span id="aiStatus" class="tw-help" role="status"></span></div>
+</div></div>
+<div class="tw-card"><div class="tw-card-head"><h2><i class="bi bi-file-text"></i> Kết quả</h2><div class="tw-row"><button id="aiCopy" type="button" class="tw-ghost" disabled>Sao chép</button><button id="aiDownload" type="button" class="tw-ghost" disabled>Tải Word</button></div></div>
+<div class="tw-output empty" id="aiResult"><div><i class="bi bi-chat-left-text" style="font-size:35px"></i><p>Kết quả sẽ xuất hiện ở đây. Vui lòng kiểm tra trước khi sử dụng.</p></div></div></div>
+</div>
+<?php endif;?>
+</section>
+<section id="tw-panel-tasks" class="tw-panel" aria-label="Quản lý công việc">
+<h1 class="tw-section-title">Công việc của tôi</h1><p class="tw-section-sub">Danh sách cá nhân được lưu trên máy chủ theo tài khoản CDS, không tự động giao việc cho hệ thống khác.</p>
+<div class="tw-card"><div class="tw-card-body"><form id="tw-task-form" class="tw-row"><input id="tw-task-title" maxlength="180" required placeholder="Nhập công việc cần thực hiện..." aria-label="Công việc mới" style="flex:1;min-width:180px;padding:12px;border:1px solid #cbd5e1;border-radius:10px"><button class="tw-action">Thêm công việc</button></form><div class="tw-list" id="tw-task-list" style="margin-top:18px"></div></div></div>
+</section>
+<section id="tw-panel-notes" class="tw-panel" aria-label="Ghi chú">
+<h1 class="tw-section-title">Ghi chú & bộ nhớ cá nhân</h1><p class="tw-section-sub">Lưu ghi chú của riêng anh/chị. Chưa tự động đưa ghi chú vào ngữ cảnh của mô hình AI.</p>
+<div class="tw-work"><div class="tw-card"><div class="tw-card-head"><h2>Ghi chú mới</h2></div><div class="tw-card-body"><form id="tw-note-form"><label class="tw-field"><span>Tiêu đề</span><input required maxlength="180" id="tw-note-title"></label><label class="tw-field"><span>Nội dung</span><textarea required maxlength="12000" id="tw-note-body"></textarea></label><button class="tw-action">Lưu ghi chú</button></form></div></div><div class="tw-card"><div class="tw-card-head"><h2>Ghi chú đã lưu</h2></div><div class="tw-card-body"><div id="tw-note-list" class="tw-list"></div></div></div></div>
+</section>
+<section id="tw-panel-connections" class="tw-panel" aria-label="Kết nối">
+<h1 class="tw-section-title">Kết nối & ủy quyền</h1><p class="tw-section-sub">Chỉ hiển thị chức năng đã được phát triển. Cấu hình không đồng nghĩa với kết nối thành công.</p>
+<div class="tw-grid">
+<div class="tw-integration"><i class="bi bi-google"></i><div><h3>Google Drive</h3><p>Kho lưu trữ dùng chung của CDS. Kết nối OAuth cá nhân và biên tập Docs/Sheets/Slides chưa có trong Workspace này.</p><span class="tw-tag pending">Tích hợp một phần</span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>drive_settings.php">Cài đặt Drive</a></p><?php endif;?></div></div>
+<div class="tw-integration"><i class="bi bi-inboxes"></i><div><h3>VNPT iOffice</h3><p>CDS đã có két lưu tài khoản mã hóa cho quản trị. Chưa có bộ quét/đồng bộ tự động được xác minh.</p><span class="tw-tag pending">Chưa đồng bộ tự động</span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>ioffice_settings.php">Quản lý tài khoản</a></p><?php endif;?></div></div>
+<div class="tw-integration"><i class="bi bi-cpu"></i><div><h3>Nền tảng AI</h3><p>Cấu hình nhà cung cấp và mô hình AI được tái sử dụng từ CDS.</p><span class="tw-tag ready">Sử dụng API hiện có</span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>trolyai_legacy.php?settings=1">Thiết lập API</a></p><?php endif;?></div></div>
+</div>
+</section>
+<section id="tw-panel-skills" class="tw-panel" aria-label="Kho kỹ năng">
+<h1 class="tw-section-title">Kho kỹ năng</h1><p class="tw-section-sub">Các tác vụ AI hiện có được nhóm theo nghiệp vụ. Hệ thống cài và chạy Skills ZIP tự động chưa được triển khai.</p>
+<div class="tw-grid"><?php foreach($available as $key=>$a):?><button type="button" class="tw-quick" data-quick="<?=e($key)?>"><i class="bi <?=e($a['icon'])?>"></i><strong><?=e($a['title'])?></strong><span><?=e($a['description'])?></span></button><?php endforeach;?></div>
+<div class="tw-info">Để bảo đảm an toàn, mã Skill tải lên không được thực thi trực tiếp trên hosting. Các khả năng chạy Python, trình duyệt và tác vụ nền cần worker riêng.</div>
+</section>
+</main></div>
+<script>window.CDS_TROLYAI={
+aiCsrf:<?=json_encode((string)$_SESSION['ai_csrf'])?>,
+workspaceCsrf:<?=json_encode((string)$_SESSION['trolyai_workspace_csrf'])?>,
+assistants:<?=json_encode(array_map(static fn($a)=>['tasks'=>$a['task_labels']], $available),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>
+};</script><script src="<?=e(BASE_URL)?>assets/trolyai-workspace.js?v=20261202"></script>
+</body></html>
