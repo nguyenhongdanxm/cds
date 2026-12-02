@@ -1,154 +1,698 @@
-/* TrolyAI Workspace — JS without external dependencies. */
-(function(){
+(function () {
   'use strict';
-  var cfg=window.CDS_TROLYAI||{}, assistants=cfg.assistants||{};
-  var $=function(id){return document.getElementById(id)};
-  var assistant=$('aiAssistant'),task=$('aiTask'),source=$('aiSourceFile'),files=$('aiReferenceFiles'),
-      input=$('aiInput'),reference=$('aiReference'),result=$('aiResult'),status=$('aiStatus'),
-      copy=$('aiCopy'),download=$('aiDownload'),submit=$('aiSubmit'),template=$('aiTemplate');
-  var lastResult='',lastTemplate='',lastPrompt='',workspaceLoaded=false,saveResult=$('tw-save-result');
-  function text(el,str){if(el)el.textContent=String(str==null?'':str)}
-  function setError(message){text(status,message);if(status)status.classList.add('tw-error')}
-  function clearError(){if(status)status.classList.remove('tw-error')}
-  function showTab(tab){
-    document.querySelectorAll('.tw-panel').forEach(function(p){p.classList.toggle('active',p.id==='tw-panel-'+tab)});
-    document.querySelectorAll('.tw-nav').forEach(function(n){var yes=n.dataset.tab===tab;n.classList.toggle('active',yes);n.setAttribute('aria-current',yes?'page':'false')});
-    if((tab==='tasks'||tab==='notes'||tab==='history')&&!workspaceLoaded)loadWorkspace();
+
+  const config = window.CDS_TROLYAI;
+  const byId = (id) => document.getElementById(id);
+  const assistant = byId('aiAssistant');
+  const task = byId('aiTask');
+  const input = byId('aiInput');
+  const reference = byId('aiReference');
+  const status = byId('aiStatus');
+  const editor = byId('tw-result-input');
+  const submit = byId('aiSubmit');
+  const download = byId('aiDownload');
+  const followUp = byId('tw-follow-up');
+  const saveResult = byId('tw-save-result');
+  const saveNote = byId('tw-save-note');
+  const copy = byId('aiCopy');
+  const speak = byId('tw-speak');
+  const template = byId('aiTemplate');
+  const today = config.today;
+  const workspaceTabs = new Set(['tasks', 'notes', 'history', 'jobs', 'skills']);
+  const queueJob = byId('tw-queue-job');
+  const backgroundAssistants = new Set(['vanban', 'phaply', 'dayhoc']);
+  let activeTab = 'chat';
+  let queue = Promise.resolve();
+  let records = {};
+  let result;
+  let context;
+  let pending = false;
+  let savedHistory = '';
+  const driveForm = byId('tw-drive-form');
+  let publishing = false;
+
+  function announce(message, error = false) {
+    if (!status) return;
+    status.classList.toggle('tw-error', error);
+    status.textContent = message;
   }
-  document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.tab)})});
-  document.querySelectorAll('[data-open-tab]').forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.openTab)})});
-  function configure(){
-    if(!assistant||!task)return;
-    var name=assistant.value,labels=(assistants[name]||{}).tasks||{};
-    var old=task.value;task.replaceChildren();
-    Object.keys(labels).forEach(function(k){var o=new Option(labels[k],k);task.add(o)});
-    if(Object.prototype.hasOwnProperty.call(labels,old))task.value=old;
-    var doc=name==='vanban',data=name==='dulieu';
-    [['tw-template-wrap',doc],['tw-data-wrap',data],['tw-reference-wrap',!data],['tw-source-wrap',!data],['tw-files-wrap',!data]].forEach(function(v){var el=$(v[0]);if(el)el.hidden=!v[1]});
-    if(download)download.hidden=!doc;
-    if(data&&input)input.placeholder='Hỏi số liệu CDS trong nguồn, lớp và thời gian đã chọn...';
-    else if(input)input.placeholder='Nhập công việc muốn AI thực hiện...';
+
+  function action(label, fn) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tw-ghost';
+    button.textContent = label;
+    button.addEventListener('click', fn);
+    return button;
   }
-  if(assistant){assistant.addEventListener('change',configure);configure()}
-  document.querySelectorAll('[data-quick]').forEach(function(b){b.addEventListener('click',function(){
-    if(!assistant||!Object.prototype.hasOwnProperty.call(assistants,b.dataset.quick)){showTab('chat');setError('Tài khoản chưa có quyền trợ lý này.');return}
-    showTab('chat');assistant.value=b.dataset.quick;configure();
-    if(b.dataset.task&&Array.from(task.options).some(function(o){return o.value===b.dataset.task}))task.value=b.dataset.task;
-    if(input)input.focus();
-  })});
-  if(submit)submit.addEventListener('click',async function(){
-    clearError();
-    var dataMode=assistant.value==='dulieu',prompt=input.value.trim(),hasFile=source&&source.files&&source.files.length;
-    if(!prompt&&dataMode&&task.value==='overview')prompt='Đánh giá các số liệu trong nguồn, lớp và thời gian đã chọn; nêu nguồn và hạn chế.';
-    if(!prompt&&!hasFile){setError('Vui lòng nhập nội dung hoặc chọn văn bản.');input.focus();return}
-    var f=new FormData();
-    [['csrf',cfg.aiCsrf],['assistant',assistant.value],['task',task.value],['provider',($('aiRequestProvider')||{}).value||''],['input',prompt],['reference',reference?reference.value.trim():''],['template_id',assistant.value==='vanban'&&template?template.value:'']].forEach(function(p){f.append(p[0],p[1])});
-    if(dataMode)[['data_source','aiDataSource'],['data_from','aiDataFrom'],['data_to','aiDataTo'],['data_class','aiDataClass']].forEach(function(p){var el=$(p[1]);if(el)f.append(p[0],el.value)});
-    if(!dataMode&&source&&source.files[0])f.append('source_document',source.files[0]);
-    if(!dataMode&&files)Array.from(files.files).forEach(function(v){f.append('references[]',v)});
-    submit.disabled=true;lastPrompt=prompt;if(saveResult)saveResult.disabled=true;lastResult='';lastTemplate='';if(copy)copy.disabled=true;if(download)download.disabled=true;
-    result.className='tw-output empty';text(result,'Đang xử lý yêu cầu...');text(status,'Đang kết nối máy chủ AI...');
-    try{
-      var response=await fetch('ai_api.php',{method:'POST',credentials:'same-origin',body:f,headers:{'Accept':'application/json'}});
-      var raw=await response.text(),json;
-      try{json=JSON.parse(raw)}catch(_){throw new Error('Máy chủ không trả về JSON hợp lệ.')}
-      if(!response.ok||!json.ok)throw new Error(json.message||'Không xử lý được yêu cầu.');
-      lastResult=String(json.content||'');lastTemplate=String(json.template_id||'');
-      result.className='tw-output';text(result,lastResult||'Không có nội dung trả về.');
-      if(dataMode&&Array.isArray(json.sources)){
-        var block=document.createElement('div');block.className='tw-info';block.style.marginTop='15px';
-        text(block,'Nguồn số liệu: '+json.sources.map(function(s){return s.label||'Nguồn CDS'}).join(', ')+'. Truy xuất: '+(json.retrieved_at||'không rõ'));
-        result.appendChild(block);
+
+  async function jsonResponse(response) {
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.ok) {
+      throw new Error(data?.message || 'Không nhận được phản hồi hợp lệ từ máy chủ CDS.');
+    }
+    return data;
+  }
+
+  function workspace(operation, values = {}) {
+    const multipart = values instanceof FormData;
+    const payload = { csrf: config.workspaceCsrf, action: operation };
+    if (multipart) Object.entries(payload).forEach(([key, value]) => values.set(key, value));
+    const request = async () => {
+      const response = await fetch('trolyai_workspace_api.php', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: multipart ? { Accept: 'application/json' }
+          : { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: multipart ? values : JSON.stringify({ ...values, ...payload })
+      });
+      const { data } = await jsonResponse(response);
+      if (operation !== 'document.publish') {
+        records = data;
+        renderLists();
       }
-      if(copy)copy.disabled=!lastResult;
-      if(saveResult)saveResult.disabled=!lastResult||!lastPrompt;
-      if(download)download.disabled=!lastResult||assistant.value!=='vanban';
-      text(status,'Hoàn thành. Hãy kiểm tra kết quả trước khi sử dụng.');
-    }catch(e){result.className='tw-output empty';text(result,'Không lấy được kết quả.');setError('Lỗi: '+e.message)}
-    finally{submit.disabled=false}
-  });
-  if(saveResult)saveResult.addEventListener('click',async function(){
-    if(!lastResult||!lastPrompt)return;
-    saveResult.disabled=true;
-    try{renderWorkspace(await workspace('history.create',{prompt:lastPrompt,answer:lastResult}));text(status,'Đã lưu lịch sử riêng.')}
-    catch(e){setError(e.message);saveResult.disabled=false}
-  });
-  if(copy)copy.addEventListener('click',async function(){
-    if(!lastResult)return;try{await navigator.clipboard.writeText(lastResult);text(status,'Đã sao chép.')}
-    catch(e){setError('Trình duyệt không cho phép sao chép.')}
-  });
-  if(download)download.addEventListener('click',function(){
-    if(!lastResult||!assistant||assistant.value!=='vanban')return;
-    var f=document.createElement('form');f.method='POST';f.action='ai_document_download.php';f.hidden=true;
-    [['csrf',cfg.aiCsrf],['content',lastResult],['template_id',lastTemplate]].forEach(function(p){var x=document.createElement('input');x.type='hidden';x.name=p[0];x.value=p[1];f.appendChild(x)});
-    document.body.appendChild(f);f.submit();setTimeout(function(){f.remove()},1500);
-  });
-  async function workspace(action,params){
-    var req=Object.assign({csrf:cfg.workspaceCsrf,action:action},params||{});
-    var res=await fetch('trolyai_workspace_api.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(req)});
-    var data=await res.json();
-    if(!res.ok||!data.ok)throw new Error(data.message||'Không lưu được công việc.');
-    return data.data;
+      return data;
+    };
+    const next = queue.then(request);
+    queue = next.catch(() => {});
+    return next;
   }
-  function button(label,fn){
-    var b=document.createElement('button');b.type='button';b.className='tw-ghost';text(b,label);b.addEventListener('click',fn);return b;
+
+  function mutate(operation, values) {
+    return workspace(operation, values).catch((error) => window.alert(error.message));
   }
-  async function mutate(action,params){
-    try{renderWorkspace(await workspace(action,params));}
-    catch(err){alert('Không thực hiện được: '+err.message)}
+
+  function showTab(tab, updateUrl = true) {
+    const panel = byId('tw-panel-' + tab);
+    if (!panel) return;
+    activeTab = tab;
+    document.querySelectorAll('.tw-panel').forEach((node) => node.classList.toggle('active', node === panel));
+    document.querySelectorAll('.tw-nav').forEach((button) => {
+      const selected = button.dataset.tab === tab;
+      button.classList.toggle('active', selected);
+      if (selected) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    if (updateUrl) window.history.replaceState(null, '', '#' + tab);
+    if (workspaceTabs.has(tab) && byId('tw-task-form')) mutate('list');
   }
-  function renderWorkspace(data){
-    workspaceLoaded=true;
-    var history=$('tw-history-list');
-    if(history){
-      history.replaceChildren();
-      (data.history||[]).forEach(function(h){
-        var row=document.createElement('div');row.className='tw-item';
-        var left=document.createElement('div'),title=document.createElement('strong'),body=document.createElement('p');
-        text(title,h.prompt);text(body,h.answer);left.append(title,body);
-        var actions=document.createElement('div');actions.className='tw-row';
-        actions.append(button('Tiếp tục',function(){if(!input||!reference)return;showTab('chat');input.value=h.prompt;reference.value=h.answer;input.focus()}),button('Xóa',function(){if(confirm('Xóa hội thoại?'))mutate('history.delete',{id:h.id})}));
-        row.append(left,actions);history.appendChild(row);
-      });
-      if(!history.children.length)text(history,'Chưa lưu hội thoại.');
+
+  document.querySelectorAll('[data-tab], [data-open-tab]').forEach((button) => {
+    button.addEventListener('click', () => showTab(button.dataset.tab || button.dataset.openTab));
+  });
+  document.querySelectorAll('[data-quick]').forEach((button) => {
+    button.addEventListener('click', () => {
+      showTab('chat');
+      if (!assistant || !Object.hasOwn(config.assistants, button.dataset.quick)) {
+        announce('Tài khoản chưa có quyền sử dụng trợ lý này.', true);
+        return;
+      }
+      assistant.value = button.dataset.quick;
+      clearContext();
+      configure(button.dataset.task);
+      input.focus();
+    });
+  });
+
+  function configure(preferred = task.value) {
+    const labels = config.assistants[assistant.value]?.tasks || {};
+    task.replaceChildren(...Object.entries(labels).map(([value, label]) => new Option(label, value)));
+    if (Object.hasOwn(labels, preferred)) task.value = preferred;
+    const dataMode = assistant.value === 'dulieu';
+    if (queueJob) queueJob.hidden = !backgroundAssistants.has(assistant.value);
+    byId('tw-template-wrap').hidden = assistant.value !== 'vanban';
+    byId('tw-data-wrap').hidden = !dataMode;
+    ['tw-reference-wrap', 'tw-source-wrap', 'tw-files-wrap'].forEach((id) => {
+      byId(id).hidden = dataMode;
+    });
+    input.placeholder = dataMode ? 'Hỏi về nguồn, lớp và thời gian đã chọn'
+      : 'Nhập công việc muốn AI thực hiện';
+  }
+
+  function clearContext() {
+    context = undefined;
+    if (assistant) byId('tw-context').hidden = true;
+  }
+
+  function useContext(title, content) {
+    if (!assistant) return;
+    showTab('chat');
+    if (assistant.value === 'dulieu') {
+      const option = [...assistant.options].find(({ value }) => value !== 'dulieu');
+      if (!option) {
+        clearContext();
+        announce('Trợ lý dữ liệu CDS chỉ dùng số liệu từ nguồn đã chọn.', true);
+        return;
+      }
+      assistant.value = option.value;
+      configure();
     }
-    var tasks=$('tw-task-list'),notes=$('tw-note-list');
-    if(tasks){
-      tasks.replaceChildren();
-      var taskRows=Array.isArray(data.tasks)?data.tasks:[];
-      if(!taskRows.length){var e=document.createElement('p');e.className='tw-help';text(e,'Chưa có công việc nào.');tasks.appendChild(e)}
-      taskRows.forEach(function(t){
-        var row=document.createElement('div');row.className='tw-item'+(t.status==='done'?' done':'');
-        var left=document.createElement('div'),title=document.createElement('strong');text(title,t.title);left.appendChild(title);
-        var meta=document.createElement('small');text(meta,(t.status==='done'?'Đã hoàn thành':'Đang thực hiện')+' · '+new Date(t.created_at).toLocaleDateString('vi-VN'));left.appendChild(meta);
-        var actions=document.createElement('div');actions.className='tw-row';
-        actions.appendChild(button(t.status==='done'?'Mở lại':'Hoàn thành',function(){mutate('task.update',{id:t.id,status:t.status==='done'?'open':'done'})}));
-        actions.appendChild(button('Xóa',function(){if(confirm('Xóa công việc này?'))mutate('task.delete',{id:t.id})}));
-        row.appendChild(left);row.appendChild(actions);tasks.appendChild(row);
-      });
-    }
-    if(notes){
-      notes.replaceChildren();
-      var noteRows=Array.isArray(data.notes)?data.notes:[];
-      if(!noteRows.length){var empty=document.createElement('p');empty.className='tw-help';text(empty,'Chưa có ghi chú nào.');notes.appendChild(empty)}
-      noteRows.forEach(function(n){
-        var row=document.createElement('div');row.className='tw-item';
-        var left=document.createElement('div'),title=document.createElement('strong');text(title,n.title);left.appendChild(title);
-        var body=document.createElement('p');text(body,n.content);left.appendChild(body);
-        row.appendChild(left);row.appendChild(button('Dùng cho AI',function(){if(!reference)return;showTab('chat');reference.value+=(reference.value?'\n\n':'')+n.title+'\n'+n.content;input.focus()}));row.appendChild(button('Xóa',function(){if(confirm('Xóa ghi chú này?'))mutate('note.delete',{id:n.id})}));notes.appendChild(row);
-      });
+    context = { title, content };
+    byId('tw-context-label').textContent = title;
+    byId('tw-context').hidden = false;
+    input.focus();
+  }
+
+  function editedAnswer() {
+    return editor.value.trim();
+  }
+
+  function resultControls() {
+    const answer = editedAnswer();
+    const unavailable = pending || !answer;
+    copy.disabled = unavailable;
+    download.hidden = result?.assistant !== 'vanban';
+    download.disabled = unavailable;
+    followUp.disabled = unavailable || result?.assistant === 'dulieu';
+    saveResult.disabled = unavailable || answer === savedHistory;
+    saveNote.disabled = unavailable;
+    speak.disabled = unavailable;
+    if (driveForm) {
+      driveForm.hidden = result?.assistant !== 'vanban';
+      driveForm.querySelector('button').disabled = unavailable || publishing;
     }
   }
-  async function loadWorkspace(){try{renderWorkspace(await workspace('list'))}catch(e){workspaceLoaded=false;alert('Không tải được công việc: '+e.message)}}
-  var taskForm=$('tw-task-form');if(taskForm)taskForm.addEventListener('submit',async function(e){
-    e.preventDefault();var title=$('tw-task-title').value.trim();if(!title)return;
-    try{renderWorkspace(await workspace('task.create',{title:title}));taskForm.reset()}
-    catch(err){alert(err.message)}
+
+  function renderResult(message, job) {
+    const output = byId('aiResult');
+    output.className = 'tw-output' + (job ? '' : ' empty');
+    output.textContent = message;
+    if (driveForm) {
+      driveForm.reset();
+      byId('tw-drive-link').hidden = true;
+    }
+    result = job;
+    savedHistory = job?.saved ? message : '';
+    editor.value = job ? message : '';
+    byId('tw-editor').hidden = !job;
+    if (job?.sources?.length) {
+      const sources = document.createElement('div');
+      sources.className = 'tw-info';
+      sources.textContent = 'Nguồn số liệu: ' + job.sources.map(({ label }) => label).join(', ')
+        + '. Truy xuất: ' + (job.retrieved || 'không rõ');
+      output.appendChild(sources);
+    }
+    resultControls();
+  }
+
+  if (assistant) {
+    configure();
+    resultControls();
+    assistant.addEventListener('change', () => {
+      clearContext();
+      configure();
+    });
+    byId('tw-clear-context').addEventListener('click', clearContext);
+    editor.addEventListener('input', () => {
+      if (driveForm) byId('tw-drive-link').hidden = true;
+      resultControls();
+    });
+    driveForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const job = result;
+      const content = editedAnswer();
+      if (publishing || job?.assistant !== 'vanban' || !content
+        || !window.confirm('Tạo tài liệu trong thư mục Văn bản dùng chung của trường?')) return;
+      publishing = true;
+      resultControls();
+      try {
+        const title = new FormData(driveForm).get('title');
+        const { document_url: url } = await workspace('document.publish', { title, content });
+        if (result === job && content === editedAnswer()) {
+          const link = byId('tw-drive-link');
+          link.href = url;
+          link.hidden = false;
+          announce('Đã tạo Google Docs trong thư mục Văn bản.');
+        }
+      } catch (error) {
+        announce(error.message, true);
+      } finally {
+        publishing = false;
+        resultControls();
+      }
+    });
+    submit.addEventListener('click', async () => {
+      if (pending) return;
+      const dataMode = assistant.value === 'dulieu';
+      const source = byId('aiSourceFile').files[0];
+      const attachments = [...byId('aiReferenceFiles').files];
+      const job = { assistant: assistant.value, task: task.value, prompt: input.value.trim() };
+      if (!job.prompt && dataMode && task.value === 'overview') {
+        job.prompt = 'Đánh giá các số liệu trong nguồn, lớp và thời gian đã chọn. Nêu nguồn và hạn chế.';
+      }
+      if (!job.prompt && (dataMode || !source)) {
+        announce('Vui lòng nhập yêu cầu hoặc chọn văn bản chính.', true);
+        input.focus();
+        return;
+      }
+      const form = new FormData();
+      const data = {
+        assistant: job.assistant,
+        task: job.task,
+        input: job.prompt,
+        csrf: config.aiCsrf,
+        provider: byId('aiRequestProvider').value,
+        template_id: job.assistant === 'vanban' ? template.value : ''
+      };
+      if (dataMode) {
+        for (const [key, id] of Object.entries({
+          data_source: 'aiDataSource', data_from: 'aiDataFrom', data_to: 'aiDataTo', data_class: 'aiDataClass'
+        })) data[key] = byId(id).value;
+      } else {
+        data.reference = [reference.value.trim(), context?.content].filter(Boolean).join('\n\n');
+        if (source) form.append('source_document', source);
+        attachments.forEach((file) => form.append('references[]', file));
+      }
+      for (const [key, value] of Object.entries(data)) form.append(key, value);
+
+      pending = true;
+      submit.disabled = true;
+      resultControls();
+      announce('Đang xử lý yêu cầu…');
+      try {
+        const reply = await jsonResponse(await fetch('ai_api.php', {
+          method: 'POST', credentials: 'same-origin', body: form, headers: { Accept: 'application/json' }
+        }));
+        renderResult(reply.content, {
+          ...job, template_id: reply.template_id, sources: reply.sources, retrieved: reply.retrieved_at
+        });
+        announce('Hoàn thành. Có thể biên tập kết quả trước khi lưu.');
+      } catch (error) {
+        announce(error.message, true);
+      } finally {
+        pending = false;
+        submit.disabled = false;
+        resultControls();
+      }
+    });
+
+    queueJob?.addEventListener('click', async () => {
+      const prompt = input.value.trim();
+      if (!prompt || byId('aiSourceFile').files.length || byId('aiReferenceFiles').files.length) {
+        announce('Chạy nền cần yêu cầu dạng văn bản. Chọn Thực hiện nếu đính kèm tệp.', true);
+        return;
+      }
+      queueJob.disabled = true;
+      try {
+        await workspace('job.create', {
+          assistant: assistant.value, task: task.value, input: prompt,
+          provider: byId('aiRequestProvider').value,
+          reference: [reference.value.trim(), context?.content].filter(Boolean).join('\n\n'),
+          template_id: assistant.value === 'vanban' ? template.value : ''
+        });
+        showTab('jobs');
+      } catch (error) {
+        announce(error.message, true);
+      } finally {
+        queueJob.disabled = false;
+      }
+    });
+
+    followUp.addEventListener('click', () => {
+      if (Object.hasOwn(config.assistants, result.assistant || '')) {
+        assistant.value = result.assistant;
+        configure(result.task);
+        template.value = result.template_id || '';
+      }
+      input.value = '';
+      byId('aiSourceFile').value = '';
+      byId('aiReferenceFiles').value = '';
+      reference.value = '';
+      useContext('Kết quả đang mở', 'Yêu cầu trước: ' + result.prompt + '\n\nKết quả trước: ' + editedAnswer());
+      announce('Nhập yêu cầu tiếp theo.');
+    });
+    saveResult.addEventListener('click', async () => {
+      const answer = editedAnswer();
+      const job = result;
+      saveResult.disabled = true;
+      try {
+        await workspace('history.create', {
+          prompt: job.prompt, answer, assistant: job.assistant, task: job.task, template_id: job.template_id || ''
+        });
+        if (job === result) savedHistory = answer;
+        announce('Đã lưu lịch sử riêng.');
+      } catch (error) {
+        announce(error.message, true);
+      } finally {
+        resultControls();
+      }
+    });
+
+    saveNote.addEventListener('click', () => {
+      const answer = editedAnswer();
+      if ([...answer].length > 12000) {
+        announce('Tài liệu dài hơn 12.000 ký tự. Hãy rút gọn trước khi lưu.', true);
+        return;
+      }
+      showTab('notes');
+      editForm(byId('tw-note-form'), {
+        title: [...result.prompt.replace(/\s+/g, ' ')].slice(0, 120).join('') || 'Kết quả AI',
+        content: answer
+      });
+    });
+
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(editedAnswer());
+        announce('Đã sao chép nội dung.');
+      } catch {
+        announce('Trình duyệt không cho phép sao chép.', true);
+      }
+    });
+
+    download.addEventListener('click', () => {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = 'ai_document_download.php';
+      form.hidden = true;
+      const data = { csrf: config.aiCsrf, content: editedAnswer(), template_id: result.template_id || '' };
+      for (const [key, value] of Object.entries(data)) {
+        const field = document.createElement('input');
+        field.type = 'hidden';
+        field.name = key;
+        field.value = value;
+        form.appendChild(field);
+      }
+      document.body.appendChild(form);
+      form.submit();
+      form.remove();
+    });
+  }
+
+  function setupForm(type, defaultLabel) {
+    const form = byId('tw-' + type + '-form');
+    if (!form) return;
+    const cancel = form.querySelector('[data-cancel-edit]');
+    const submitButton = form.querySelector('.tw-action');
+    form.dataset.label = defaultLabel;
+    const clear = () => {
+      form.reset();
+      delete form.dataset.id;
+      submitButton.textContent = defaultLabel;
+      cancel.hidden = true;
+    };
+    cancel.addEventListener('click', clear);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(form));
+      const id = form.dataset.id;
+      if (id) values.id = id;
+      submitButton.disabled = true;
+      try {
+        await workspace(type + (id ? '.update' : '.create'), values);
+        clear();
+      } catch (error) {
+        window.alert(error.message);
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+  }
+
+  function editForm(form, record) {
+    form.reset();
+    for (const field of form.elements) {
+      if (field.name) field.value = record[field.name] ?? field.value;
+    }
+    if (record.id) form.dataset.id = record.id;
+    else delete form.dataset.id;
+    form.querySelector('[data-cancel-edit]').hidden = false;
+    form.querySelector('.tw-action').textContent = record.id ? 'Lưu thay đổi' : form.dataset.label;
+    form.elements.namedItem('title').focus();
+  }
+
+  setupForm('task', 'Thêm công việc');
+  setupForm('note', 'Lưu ghi chú');
+  setupForm('skill', 'Lưu kỹ năng');
+  for (const type of ['skill', 'task']) {
+    const form = byId('tw-' + type + '-import');
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button');
+      button.disabled = true;
+      try {
+        await workspace(type + '.import', new FormData(form));
+        form.reset();
+      } catch (error) {
+        window.alert(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  function panelList(type, entries, render, emptyMessage) {
+    const list = byId('tw-' + type + '-list');
+    if (!list) return;
+    list.replaceChildren(...entries.map(render));
+    if (!list.children.length) list.textContent = emptyMessage;
+  }
+
+  function row(title, details, meta, buttons, className = '') {
+    const item = document.createElement('div');
+    item.className = 'tw-item ' + className;
+    const main = document.createElement('div');
+    if (details) {
+      const disclosure = document.createElement('details');
+      const summary = document.createElement('summary');
+      const body = document.createElement('p');
+      summary.textContent = title;
+      body.textContent = details;
+      disclosure.append(summary, body);
+      main.append(disclosure);
+    } else {
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      main.append(heading);
+    }
+    if (meta) {
+      const label = document.createElement('small');
+      label.textContent = meta;
+      main.append(label);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'tw-row';
+    actions.append(...buttons);
+    item.append(main, actions);
+    return item;
+  }
+
+  function removeButton(type, id) {
+    return action('Xóa', () => {
+      if (window.confirm('Xóa mục này?')) mutate(type + '.delete', { id });
+    });
+  }
+
+  function matching(type, matches) {
+    const query = byId('tw-' + type + '-search')?.value.trim().toLocaleLowerCase('vi') || '';
+    return (records[type + 's'] || records[type] || []).filter((entry) => matches(entry)
+      .filter(Boolean).join('\n').toLocaleLowerCase('vi').includes(query));
+  }
+
+  function isLate(entry) {
+    return entry.status === 'open' && entry.due_date && entry.due_date < today;
+  }
+
+  function renderLists() {
+    const filter = byId('tw-task-filter')?.value || 'all';
+    const tasks = matching('task', (entry) => [entry.title, entry.details, entry.reference_number])
+      .filter((entry) => filter === 'all' || (filter === 'late' ? isLate(entry) : entry.status === filter))
+      .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done')
+        || (a.due_date || '9999').localeCompare(b.due_date || '9999')
+        || Number(b.priority === 'high') - Number(a.priority === 'high'));
+    panelList('task', tasks, (entry) => {
+      const done = entry.status === 'done';
+      const late = isLate(entry);
+      const meta = [done ? 'Đã hoàn thành' : late ? 'Quá hạn' : 'Đang thực hiện', entry.reference_number,
+        entry.due_date?.split('-').reverse().join('/'), entry.priority === 'high' ? 'Ưu tiên cao' : '']
+        .filter(Boolean).join(' · ');
+      return row(entry.title, entry.details, meta, [
+        action('Sửa', () => editForm(byId('tw-task-form'), entry)),
+        action('Giao cho AI', () => {
+          if (!assistant) return;
+          showTab('chat');
+          clearContext();
+          input.value = [entry.title, entry.reference_number && 'Số văn bản ' + entry.reference_number,
+            entry.details].filter(Boolean).join('\n\n');
+          input.focus();
+        }),
+        action(done ? 'Mở lại' : 'Hoàn thành', () => mutate('task.update', {
+          id: entry.id, status: done ? 'open' : 'done'
+        })),
+        removeButton('task', entry.id)
+      ], done ? 'done' : late ? 'late' : '');
+    }, 'Không có công việc phù hợp.');
+
+    for (const type of ['note', 'skill']) {
+      panelList(type, matching(type, (entry) => [entry.title, entry.content]), (entry) =>
+        row(entry.title, entry.content, '', [
+          action('Sửa', () => editForm(byId('tw-' + type + '-form'), entry)),
+          action('Dùng cho AI', () => useContext(entry.title, entry.title + '\n' + entry.content)),
+          removeButton(type, entry.id)
+        ]), type === 'note' ? 'Chưa có ghi chú phù hợp.' : 'Chưa có kỹ năng cá nhân.');
+    }
+
+    panelList('history', matching('history', (entry) => [entry.prompt, entry.answer]), (entry) =>
+      row(entry.prompt || 'Kết quả từ tài liệu', entry.answer, new Date(entry.created_at).toLocaleString('vi-VN'), [
+        action('Tiếp tục', () => {
+          if (pending || !assistant) return;
+          showTab('chat');
+          const allowed = Object.hasOwn(config.assistants, entry.assistant || '');
+          if (allowed) {
+            assistant.value = entry.assistant;
+            configure(entry.task);
+            template.value = entry.template_id || '';
+          }
+          input.value = '';
+          byId('aiSourceFile').value = '';
+          byId('aiReferenceFiles').value = '';
+          reference.value = '';
+          if (assistant.value === 'dulieu') {
+            clearContext();
+            announce('Chọn lại nguồn, lớp và thời gian để truy xuất số liệu mới.');
+          } else {
+            useContext('Hội thoại đã lưu', 'Yêu cầu trước: ' + entry.prompt + '\n\nKết quả trước: ' + entry.answer);
+            announce('Nhập yêu cầu tiếp theo.');
+          }
+          renderResult(entry.answer, { ...entry, assistant: allowed ? entry.assistant : '', saved: true });
+          input.focus();
+        }),
+        removeButton('history', entry.id)
+      ]), 'Chưa có hội thoại phù hợp.');
+    const states = {
+      queued: 'Đang chờ', running: 'Đang xử lý', done: 'Đã xong', error: 'Cần kiểm tra', cancelled: 'Đã hủy'
+    };
+    panelList('job', records.jobs || [], (entry) => {
+      const buttons = [];
+      if (entry.status === 'queued') {
+        buttons.push(action('Hủy lượt chạy', () => mutate('job.cancel', { id: entry.id })));
+      } else if (entry.status !== 'running') {
+        buttons.push(removeButton('job', entry.id));
+      }
+      if (entry.status === 'done') {
+        buttons.unshift(action('Mở kết quả', () => {
+          if (pending || !assistant) return;
+          const allowed = Object.hasOwn(config.assistants, entry.assistant);
+          showTab('chat');
+          if (allowed) {
+            assistant.value = entry.assistant;
+            configure(entry.task);
+            template.value = entry.template_id || '';
+          }
+          renderResult(entry.answer, { ...entry, assistant: allowed ? entry.assistant : '' });
+          announce('Đã mở kết quả tác vụ nền.');
+        }));
+      }
+      return row(entry.prompt, entry.answer, states[entry.status], buttons);
+    }, 'Chưa có tác vụ nền.');
+    const calendar = byId('tw-calendar');
+    if (calendar) calendar.disabled = !(records.tasks || []).some((entry) => entry.due_date && entry.status === 'open');
+  }
+
+  ['task-search', 'note-search', 'history-search', 'task-filter'].forEach((id) => {
+    byId('tw-' + id)?.addEventListener('input', renderLists);
   });
-  var noteForm=$('tw-note-form');if(noteForm)noteForm.addEventListener('submit',async function(e){
-    e.preventDefault();var title=$('tw-note-title').value.trim(),content=$('tw-note-body').value.trim();if(!title||!content)return;
-    try{renderWorkspace(await workspace('note.create',{title:title,content:content}));noteForm.reset()}
-    catch(err){alert(err.message)}
+
+  byId('tw-calendar')?.addEventListener('click', () => {
+    // Fold UTF-8 lines at 75 octets as required by the iCalendar format.
+    const encoder = new TextEncoder();
+    const fold = (line) => {
+      let size = 0;
+      let result = '';
+      for (const char of line) {
+        const bytes = encoder.encode(char).length;
+        if (size + bytes > 75) {
+          result += '\r\n ';
+          size = 1;
+        }
+        result += char;
+        size += bytes;
+      }
+      return result;
+    };
+    const escape = (value) => value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/[;,]/g, '\\$&');
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CDS//TrolyAI Workspace//VI'];
+    for (const entry of records.tasks || []) {
+      if (!entry.due_date || entry.status === 'done') continue;
+      const stamp = new Date(entry.updated_at || entry.created_at).toISOString().replace(/[-:]|\.\d+/g, '');
+      ics.push('BEGIN:VEVENT', 'UID:' + entry.id + '@' + location.hostname, 'DTSTAMP:' + stamp,
+        'DTSTART;VALUE=DATE:' + entry.due_date.replace(/-/g, ''), 'SUMMARY:' + escape(entry.title),
+        'DESCRIPTION:' + escape([entry.reference_number, entry.details].filter(Boolean).join('\n')), 'END:VEVENT');
+    }
+    ics.push('END:VCALENDAR', '');
+    const href = URL.createObjectURL(new Blob([ics.map(fold).join('\r\n')], { type: 'text/calendar;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = href;
+    anchor.download = 'Lich-cong-viec-CDS.ics';
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(href), 2000);
   });
-  if(location.hash){var name=location.hash.slice(1);if(document.getElementById('tw-panel-'+name))showTab(name)}
+
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (input && Recognition && window.isSecureContext) {
+    const button = byId('tw-dictate');
+    const recognition = new Recognition();
+    recognition.lang = 'vi-VN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    let recording = false;
+    let original = '';
+    button.hidden = false;
+    recognition.onresult = (event) => {
+      const spoken = [...event.results].map((segment) => segment[0].transcript).join(' ').trim();
+      input.value = [original, spoken].filter(Boolean).join(' ').slice(0, 12000);
+    };
+    recognition.onerror = () => announce('Không nhận được giọng nói. Kiểm tra quyền micro và ngôn ngữ.', true);
+    recognition.onend = () => {
+      recording = false;
+      button.textContent = 'Nhập giọng nói';
+    };
+    button.addEventListener('click', () => {
+      if (recording) {
+        recognition.stop();
+        return;
+      }
+      original = input.value.trim();
+      try {
+        recognition.start();
+        recording = true;
+        button.textContent = 'Dừng nhập giọng nói';
+        announce('Đang nghe qua tính năng nhận dạng của trình duyệt.');
+      } catch {
+        announce('Không khởi động được micro.', true);
+      }
+    });
+  }
+  if (speak && window.speechSynthesis) {
+    speak.hidden = false;
+    speak.addEventListener('click', () => {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+        return;
+      }
+      const voice = window.speechSynthesis.getVoices().find((option) => /^vi(?:-|$)/i.test(option.lang));
+      if (!voice) {
+        announce('Trình duyệt chưa có giọng đọc tiếng Việt.', true);
+        return;
+      }
+      const answer = editedAnswer();
+      const chunks = answer.match(/[\s\S]{1,200}(?:\s|$)|[\s\S]{1,200}/gu) || [];
+      for (const chunk of chunks) {
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        utterance.voice = voice;
+        utterance.lang = 'vi-VN';
+        window.speechSynthesis.speak(utterance);
+      }
+    });
+  }
+
+  showTab(location.hash.slice(1) || 'chat', false);
+  if (byId('tw-job-list')) {
+    setInterval(() => {
+      if (activeTab === 'jobs' && !document.hidden && (records.jobs || [])
+        .some((job) => job.status === 'queued' || job.status === 'running')) {
+        workspace('list').catch(() => {});
+      }
+    }, 10000);
+  }
 })();

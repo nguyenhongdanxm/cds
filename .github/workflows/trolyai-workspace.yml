@@ -5,10 +5,13 @@ on:
       - 'trolyai.php'
       - 'trolyai_legacy.php'
       - 'trolyai_workspace_api.php'
-      - 'includes/trolyai_workspace_store.php'
+      - 'includes/trolyai_workspace_*.php'
+      - 'ai_document_download.php'
+      - 'ai_api.php'
+      - 'bin/trolyai-worker.php'
       - 'assets/trolyai-workspace.js'
       - 'assets/trolyai-workspace.css'
-      - 'tests/trolyai_workspace_test.php'
+      - 'tests/trolyai_workspace_*'
       - 'tools/deploy_cds.php'
       - '.github/workflows/trolyai-workspace.yml'
   workflow_dispatch:
@@ -23,7 +26,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring
+          extensions: mbstring, zip
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -32,8 +35,26 @@ jobs:
           php -l trolyai.php
           php -l trolyai_legacy.php
           php -l trolyai_workspace_api.php
-          php -l includes/trolyai_workspace_store.php
+          php -l ai_document_download.php
+          for file in includes/trolyai_workspace_*.php; do php -l "$file"; done
           php -l tools/deploy_cds.php
+          php -l bin/trolyai-worker.php
           node --check assets/trolyai-workspace.js
       - name: User isolation and storage regression tests
         run: php tests/trolyai_workspace_test.php
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, zip, dom, curl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/trolyai-browser" --no-package-lock playwright@1.58.2
+      - run: '"$RUNNER_TEMP/trolyai-browser/node_modules/.bin/playwright" install --with-deps --only-shell chromium'
+      - run: node tests/trolyai_workspace_browser.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/trolyai-browser/node_modules
