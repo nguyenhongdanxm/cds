@@ -5,6 +5,7 @@ require_once __DIR__.'/includes/ai_school_data.php';
 require_once __DIR__.'/includes/ai_document_templates.php';
 require_once __DIR__.'/includes/trolyai_workspace_jobs.php';
 require_once __DIR__.'/includes/trolyai_workspace_catalog.php';
+require_once __DIR__.'/includes/ioffice_vault.php';
 require_module('trolyai','view');
 $user=(array)(current_user()??[]);
 $isAdmin=($user['role']??'')==='admin';
@@ -35,6 +36,7 @@ $providers=cds_ai_active_providers($settings);
 $templateList=cds_ai_selectable_templates();
 $drive=cds_drive_settings();
 $canPublishDoc=$isAdmin && isset($available['vanban']) && !empty($drive['enabled']) && cds_drive_folder('documents',$drive)!=='';
+$externalAccounts=cds_external_accounts();
 $workerReady=cds_tw_worker_ready() && !empty($settings['enabled']);
 $requestedAssistant=is_string($_GET['assistant']??null)?$_GET['assistant']:'';
 $navigation=[
@@ -49,7 +51,7 @@ $navigation=[
 ?><!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="same-origin"><title>TrolyAI Workspace – <?=e(SCHOOL_SHORT)?></title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link href="<?=e(BASE_URL)?>assets/trolyai-workspace.css?v=20261203-2" rel="stylesheet"></head>
+<link href="<?=e(BASE_URL)?>assets/trolyai-workspace.css?v=20261203-3" rel="stylesheet"></head>
 <body class="tw-body">
 <div class="tw-layout">
 <aside class="tw-sidebar" aria-label="Điều hướng TrolyAI">
@@ -175,10 +177,17 @@ $navigation=[
 <p>Đăng nhập tại cổng VNPT. Danh sách công việc có thể đưa vào CDS qua CSV.</p>
 <p><span class="tw-tag pending">Chưa kết nối trực tiếp</span></p>
 <div class="tw-row">
-<a class="tw-ghost" href="https://vpdttq.vnptioffice.vn/" target="_blank" rel="noopener noreferrer">Mở cổng VNPT iOffice</a>
-<?php if($isAdmin): ?><a class="tw-ghost" href="<?=e(BASE_URL)?>ioffice_settings.php">Cấu hình tài khoản iOffice</a><?php endif; ?>
+<a class="tw-ghost" href="<?=e($externalAccounts['ioffice']['url'])?>" target="_blank" rel="noopener noreferrer">Mở cổng VNPT iOffice</a>
+<?php if($isAdmin): ?><a class="tw-ghost" href="<?=e(BASE_URL)?>ioffice_settings.php#ioffice">Cấu hình tài khoản iOffice</a><?php endif; ?>
 <?php if($available): ?><button class="tw-ghost" type="button" id="tw-ioffice-import">Nhập danh sách CSV</button><?php endif; ?>
 <?php if(!empty($builtinSkills['ioffice-vanban-den']['assistant'])): ?><button class="tw-ghost" type="button" data-builtin-skill="ioffice-vanban-den">Tóm tắt văn bản đến</button><?php endif; ?>
+</div></div></div>
+<div class="tw-integration"><i class="bi bi-building" aria-hidden="true"></i><div>
+<h3>CSDL ngành giáo dục Tuyên Quang</h3>
+<p><span class="tw-tag pending">Chưa kết nối trực tiếp</span></p>
+<div class="tw-row">
+<a class="tw-ghost" href="<?=e($externalAccounts['csdl-nganh']['url'])?>" target="_blank" rel="noopener noreferrer">Mở CSDL ngành</a>
+<?php if($isAdmin): ?><a class="tw-ghost" href="<?=e(BASE_URL)?>ioffice_settings.php#csdl-nganh">Cấu hình tài khoản CSDL ngành</a><?php endif; ?>
 </div></div></div>
 <div class="tw-integration"><i class="bi bi-google" aria-hidden="true"></i><div><h3>Google Drive</h3><p>Quản trị viên có thể tạo Google Docs từ kết quả soạn văn bản khi kho Drive dùng chung của CDS có thư mục Văn bản.</p><span class="tw-tag <?=$canPublishDoc?'ready':'pending'?>"><?=$canPublishDoc?'Đã cấu hình thư mục Văn bản':'Kho Drive dùng chung'?></span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>drive_settings.php">Cài đặt Drive</a></p><?php endif;?></div></div>
 <div class="tw-integration"><i class="bi bi-cpu"></i><div><h3>Nền tảng AI</h3><p>Cấu hình nhà cung cấp và mô hình AI được tái sử dụng từ CDS.</p><span class="tw-tag ready">Sử dụng API hiện có</span><?php if($isAdmin):?><p><a href="<?=e(BASE_URL)?>trolyai_legacy.php?settings=1">Thiết lập API</a></p><?php endif;?></div></div>

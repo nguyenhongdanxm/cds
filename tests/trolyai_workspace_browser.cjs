@@ -126,8 +126,10 @@ async function run() {
     const method = await fetch(url + '/trolyai_workspace_api.php', { headers: { Cookie: 'PHPSESSID=' + users.alpha } });
     assert.equal(method.status, 405);
     await page.locator('[data-tab="connections"]').click();
-    assert.equal(await page.getByRole('link', { name: 'Mở cổng VNPT iOffice' }).getAttribute('href'), 'https://vpdttq.vnptioffice.vn/');
-    assert.equal(await page.getByRole('link', { name: 'Cấu hình tài khoản iOffice' }).isVisible(), true);
+    assert.equal(await page.getByRole('link', { name: 'Mở cổng VNPT iOffice' }).getAttribute('href'), 'https://vpdttq.vnptioffice.vn/qlvbdh/main?lang=vi');
+    assert.equal(await page.getByRole('link', { name: 'Cấu hình tài khoản iOffice' }).getAttribute('href'), '/ioffice_settings.php#ioffice');
+    assert.equal(await page.getByRole('link', { name: 'Cấu hình tài khoản CSDL ngành' }).getAttribute('href'), '/ioffice_settings.php#csdl-nganh');
+    assert.equal(await page.getByRole('link', { name: 'Mở CSDL ngành' }).getAttribute('href'), 'https://truong.tuyenquang.edu.vn/Login.aspx?returnUrl=~/default.aspx');
     assert.equal(await page.getByRole('link', { name: 'Hồ sơ học sinh' }).isVisible(), true);
     await page.getByRole('button', { name: 'Xem và phân tích số liệu' }).click();
     await page.locator('#aiDataSource').selectOption('students');
