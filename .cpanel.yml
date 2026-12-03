@@ -1,6 +1,7 @@
 ---
 deployment:
   tasks:
+    - /bin/false
     - /opt/alt/php83/usr/bin/php -l noitru_health_excel.php
     - /opt/alt/php83/usr/bin/php -l includes/noitru_health_history_filter.php
     - /opt/alt/php83/usr/bin/php -l includes/noitru_health_excel_export.php
@@ -37,4 +38,4 @@ deployment:
     - /opt/alt/php83/usr/bin/php -l includes/login_notice_store.php
     - /opt/alt/php83/usr/bin/php -l includes/login_notice_popup.php
     - /opt/alt/php83/usr/bin/php -l includes/login_notice_settings.php
-    - /opt/alt/php83/usr/bin/php tools/deploy_cds.php
+    # Explicit CLI deployment only on this branch.

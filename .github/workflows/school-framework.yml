@@ -1,5 +1,7 @@
 name: School framework isolation
 on:
+  push:
+    branches: ['deploy/noitrubantru-clean']
   pull_request:
     paths:
       - 'includes/**'
@@ -36,6 +38,7 @@ jobs:
           php -l tools/build_school_release.php
           php -l tools/deploy_cds.php
           python3 tests/school_framework_test.py
+          php tools/build_school_release.php --output="$RUNNER_TEMP/cds-clean.zip"
           php tests/login_test.php
           php tests/login_permissions_test.php
           php tests/meal_month_export_test.php
@@ -45,3 +48,7 @@ jobs:
           php tests/meal_primary_guard_test.php
           php tests/lesson_book_primary_guard_test.php
           php tests/staff_evaluation_deploy_test.php
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cds-clean-php-${{ matrix.php }}
+          path: ${{ runner.temp }}/cds-clean.zip
