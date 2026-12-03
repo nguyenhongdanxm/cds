@@ -40,6 +40,26 @@ try {
     rejected(fn()=>cds_ioffice_vault_save('', 'x'));
     rejected(fn()=>cds_ioffice_vault_save('u', ''));
     check(file_get_contents($root . '/vault/account.enc') === $second, 'Invalid input never overwrites');
+    $external=cds_external_account('csdl-nganh');
+    foreach (['http://truong.tuyenquang.edu.vn/Login.aspx',
+        'https://truong.tuyenquang.edu.vn.evil.example/Login.aspx',
+        'https://user@truong.tuyenquang.edu.vn/Login.aspx',
+        'https://truong.tuyenquang.edu.vn/Login.aspx?returnUrl=%2F%2Fevil.example',
+        'https://truong.tuyenquang.edu.vn:443/Login.aspx',
+        'https://truong.tuyenquang.edu.vn/Login.aspx#fragment'] as $bad) {
+        rejected(fn()=>cds_external_vault_save('csdl-nganh',$bad,'fixture','test-only'));
+    }
+    cds_external_vault_save('csdl-nganh',$external['url'],'fixture','test-only');
+    check(cds_external_vault_read('csdl-nganh')['url']===$external['url'],'Preserve the supplied education login URL');
+    check(file_get_contents($root.'/vault/account.enc')===$second,'Saving education leaves iOffice alone');
+    $education=file_get_contents($root.'/vault/'.$external['file']);
+    file_put_contents($root.'/vault/account.enc',$education);
+    rejected(fn()=>cds_ioffice_vault_read());
+    $legacyNonce=random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $legacyPlain=json_encode(['origin'=>'https://vpdttq.vnptioffice.vn','username'=>'legacy-fixture','password'=>'legacy-only']);
+    file_put_contents($root.'/vault/account.enc','CDSIO1:'.base64_encode($legacyNonce.sodium_crypto_secretbox($legacyPlain,$legacyNonce,$key)));
+    check(cds_ioffice_vault_read()['url']===cds_external_account('ioffice')['url'],'Older iOffice account still reads with default URL');
+    file_put_contents($root.'/vault/account.enc',$second);
     $bytes = base64_decode(substr($second, 7)); $bytes[30] = chr(ord($bytes[30]) ^ 1);
     file_put_contents($root . '/vault/account.enc', 'CDSIO1:' . base64_encode($bytes));
     rejected(fn()=>cds_ioffice_vault_read());

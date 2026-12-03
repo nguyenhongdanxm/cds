@@ -9,6 +9,7 @@ putenv('CDS_IOFFICE_VAULT_DIR=' . $root . '/vault'); cds_ioffice_vault_init();
 file_put_contents($root . '/app/includes/auth.php', <<<'PHP'
 <?php
 define('BASE_URL', '/');
+function cds_instance_private_path($name){return dirname(__DIR__, 2).'/private-config/'.$name;}
 function require_login(){if(empty($_SESSION['cds_user']))exit('LOGIN_REQUIRED');}
 function current_user(){return $_SESSION['cds_user'];}
 function e($s){return htmlspecialchars($s??'', ENT_QUOTES, 'UTF-8');}
@@ -36,7 +37,8 @@ try {
     ensure_settings(request_fixture($root,[])==='LOGIN_REQUIRED','Guests must authenticate');
     ensure_settings(str_contains(request_fixture($root,['role'=>'teacher']),'Chỉ quản trị viên'),'Teachers cannot access');
     ensure_settings(str_contains(request_fixture($root,['role'=>'admin','https'=>'off']),'chỉ hoạt động qua HTTPS'),'HTTP rejected');
-    $post=['csrf'=>'wrong','consent'=>'1','username'=>'fake-only','password'=>'fake-password'];
+    $post=['service'=>'ioffice','url'=>'https://vpdttq.vnptioffice.vn/qlvbdh/main?lang=vi',
+        'csrf'=>'wrong','consent'=>'1','username'=>'fake-only','password'=>'fake-password'];
     request_fixture($root,['role'=>'admin','method'=>'POST','post'=>$post]);
     ensure_settings(cds_ioffice_vault_read()===null,'Invalid CSRF cannot save');
     $post['csrf']='fixture-token';unset($post['consent']);
@@ -46,9 +48,34 @@ try {
     $result=request_fixture($root,['role'=>'admin','method'=>'POST','post'=>$post]);
     ensure_settings(str_contains($result,'Đã lưu tài khoản mã hóa'),'Authorized POST saved');
     ensure_settings(cds_ioffice_vault_read()['password']==='fake-password','Stored intended fake credential');
+    $other=['service'=>'csdl-nganh','url'=>'https://truong.tuyenquang.edu.vn/Login.aspx?returnUrl=~/default.aspx',
+        'csrf'=>'fixture-token','consent'=>'1','username'=>'fake-csdl','password'=>'fake-csdl-secret'];
+    $wrongOrigin=array_replace($other,['url'=>'https://vpdttq.vnptioffice.vn/qlvbdh/main?lang=vi']);
+    request_fixture($root,['role'=>'admin','method'=>'POST','post'=>$wrongOrigin]);
+    ensure_settings(cds_external_vault_read('csdl-nganh')===null,'Cross-service URL rejected');
+    ensure_settings(cds_ioffice_vault_read()['password']==='fake-password','Invalid second profile does not replace first');
+    $saved=request_fixture($root,['role'=>'admin','method'=>'POST','post'=>$other]);
+    ensure_settings(str_contains($saved,'Đã lưu tài khoản mã hóa cho CSDL ngành'),'Second authorized profile saved');
+    ensure_settings(cds_external_vault_read('csdl-nganh')['password']==='fake-csdl-secret','Independent second record');
     $html=request_fixture($root,['role'=>'admin']);
-    ensure_settings(!str_contains($html,'fake-password')&&!str_contains($html,'fake-only'),'GET never reveals saved credentials');
-    ensure_settings(str_contains($html,'Chưa triển khai bộ thu thập'),'UI never claims automatic login');
+    foreach(['fake-password','fake-only','fake-csdl','fake-csdl-secret'] as $secret) {
+        ensure_settings(!str_contains($html,$secret),'GET never reveals saved credentials');
+    }
+    ensure_settings(substr_count($html,'name="url"')===2 && substr_count($html,'type="password"')===2,'Separate endpoint and credential forms');
+    ensure_settings(str_contains($html,'Chưa có bộ kết nối trực tiếp'),'UI never claims automatic login');
+
+    putenv('CDS_IOFFICE_VAULT_DIR');
+    $fallback=$root.'/private-config/external-accounts';
+    $html=request_fixture($root,['role'=>'admin']);
+    ensure_settings(!str_contains($html,'<fieldset disabled')&&!is_dir($fallback),'Default first-use form enabled, GET does not initialize');
+    request_fixture($root,['role'=>'admin','method'=>'POST','post'=>array_replace($post,['csrf'=>'bad'])]);
+    ensure_settings(!is_dir($fallback),'Bad CSRF cannot initialize default vault');
+    $saveDefault=request_fixture($root,['role'=>'admin','method'=>'POST','post'=>$post]);
+    ensure_settings(str_contains($saveDefault,'Đã lưu tài khoản mã hóa')&&is_file($fallback.'/account.enc'),'Authorized first use creates default private vault');
+    ensure_settings((fileperms($fallback)&0777)===0700&&(fileperms($fallback.'/master.key')&0777)===0600,'Default vault is private');
+    $defaultKey=file_get_contents($fallback.'/master.key');
+    request_fixture($root,['role'=>'admin','method'=>'POST','post'=>$other]);
+    ensure_settings(file_get_contents($fallback.'/master.key')===$defaultKey&&is_file($fallback.'/education-account.enc'),'Default reuses key for independent records');
     echo "PASS: authentication, admin role, HTTPS, CSRF, consent, save and non-disclosure\n";
 } finally {
     putenv('CDS_IOFFICE_VAULT_DIR');

@@ -1,7 +1,8 @@
-# Kho tài khoản iOffice trên cPanel
+# Kho tài khoản ngoài CDS trên cPanel
 
-Phần này chỉ lưu tài khoản mã hóa. Chưa cài bộ tự đăng nhập, đọc văn bản hay gửi thông báo iOffice.
-Không khởi động lại tác vụ ChatGPT dựa trên kho này: đó là hai môi trường riêng.
+TrolyAI có hai biểu mẫu tài khoản, một cho VNPT iOffice và một cho CSDL ngành giáo dục Tuyên Quang. Mỗi dịch vụ dùng đường dẫn HTTPS của cổng tương ứng, tài khoản và mật khẩu riêng. Các biểu mẫu chuẩn bị thông tin cho kết nối đọc và thống kê. Chưa có bộ đăng nhập hoặc đồng bộ trực tiếp.
+
+Nếu không đặt `CDS_IOFFICE_VAULT_DIR`, lần lưu đầu tiên hợp lệ của quản trị viên tạo kho con `external-accounts` ở thư mục cấu hình riêng ngoài web của CDS. Nếu đã dùng `CDS_IOFFICE_VAULT_DIR`, tiếp tục dùng đúng thư mục và khóa đang có. Các bước khởi tạo bên dưới dành cho kho cấu hình riêng hoặc khi hosting yêu cầu làm qua Terminal.
 
 ## 0. Cập nhật mã nguồn lên hosting
 
@@ -43,14 +44,14 @@ Nhờ kỹ thuật hosting thiết lập nếu cPanel không có tùy chọn bi�
 
 ## 3. Nhập tài khoản
 
-Đăng nhập CDS bằng quản trị viên, mở **Văn bản → Tài khoản iOffice** qua HTTPS.
-Nhập tài khoản iOffice vào biểu mẫu, xác nhận cho phép lưu rồi bấm **Lưu tài khoản bảo mật**.
+Đăng nhập CDS bằng quản trị viên và mở **TrolyAI → Kết nối và thao tác → Cấu hình tài khoản** của dịch vụ cần lưu qua HTTPS.
+Kiểm tra đường dẫn điền sẵn, nhập tài khoản và mật khẩu, xác nhận cho phép lưu, rồi bấm **Lưu tài khoản bảo mật**.
 Chỉ quản trị viên truy cập được; POST có CSRF và trang không tải tài nguyên của bên thứ ba.
 Không lưu bản rõ trong JSON cấu hình, log, phiên CDS hoặc Git. Phản hồi không điền lại mật khẩu.
 Thông báo “Đã lưu” chỉ xác nhận mã hóa và ghi tệp; không xác nhận đăng nhập iOffice thành công.
 Muốn thay tài khoản, nhập lại cả tên và mật khẩu.
 
-`account.enc` mã hóa bằng Sodium secretbox, nonce ngẫu nhiên mới mỗi lần ghi, kèm kiểm tra tính toàn vẹn.
+Hai tệp `account.enc` (iOffice) và `education-account.enc` (CSDL ngành) được mã hóa bằng Sodium secretbox, nonce ngẫu nhiên mới mỗi lần ghi, kèm kiểm tra tính toàn vẹn.
 Khóa nằm riêng trong `master.key`; thư mục 0700, tệp 0600. Không thay khóa thủ công khi đã có dữ liệu.
 Đây là kho mã hóa cục bộ trong tài khoản cPanel, không phải dịch vụ KMS độc lập:
 người chiếm được tài khoản cPanel hoặc thực thi PHP trong CDS có thể đọc cả khóa và dữ liệu.
