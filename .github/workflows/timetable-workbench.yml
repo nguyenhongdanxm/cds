@@ -4,6 +4,8 @@ on:
     paths:
       - 'tkb_editor.php'
       - 'tkb_xep.php'
+      - 'tkb_constraints.php'
+      - 'tkb_publish.php'
       - 'assets/timetable-workbench.*'
       - 'includes/timetable_workbench_entities.php'
       - 'tests/timetable_workbench*'
@@ -26,6 +28,8 @@ jobs:
           node tests/timetable_workbench_safety_test.cjs
           php -l tkb_editor.php
           php -l tkb_xep.php
+          php -l tkb_constraints.php
+          php -l tkb_publish.php
           php -l includes/timetable_workbench_entities.php
           php -l tests/timetable_workbench_fixture.php
           node --check assets/timetable-workbench.js
@@ -41,3 +45,4 @@ jobs:
           name: timetable-workbench-preview
           path: artifacts/timetable-workbench/
           if-no-files-found: ignore
+

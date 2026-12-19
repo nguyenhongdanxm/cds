@@ -3,6 +3,21 @@
   'use strict';
   var app = document.querySelector('.ttb-editor-workbench .app');
   if (!app) return;
+  var compare = document.getElementById('workbenchCompareToggle');
+  var preview = app.querySelector('.teacher-preview-card');
+  if (preview) preview.id = 'workbenchTeacherPreview';
+  compare?.addEventListener('click', function () {
+    var hidden = app.classList.toggle('wb-compare-hidden');
+    compare.setAttribute('aria-expanded', String(!hidden));
+    compare.textContent = hidden ? 'Hiện bảng' : 'Ẩn bảng';
+  });
+  var area = app.querySelector('.schedule-area.dual');
+  function fitComparison() {
+    if (area) area.classList.toggle('wb-compare-beside', area.clientWidth >= 950 && window.innerWidth > 1000);
+  }
+  if (area && window.ResizeObserver) new ResizeObserver(fitComparison).observe(area);
+  window.addEventListener('resize', fitComparison);
+  fitComparison();
   var search = document.getElementById('workbenchSearch');
   var rail = document.getElementById('workbenchEntities');
   var empty = document.getElementById('workbenchEntityEmpty');
@@ -75,3 +90,4 @@
     aiPanel.insertBefore(prompts, document.getElementById('editorAiCommandForm'));
   }
 })();
+
