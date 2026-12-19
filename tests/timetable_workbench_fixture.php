@@ -1,0 +1,68 @@
+<?php
+/** Render the real editor presentation with synthetic memory-only data. All POSTs are rejected. */
+$fixture=getenv('CDS_WORKBENCH_FIXTURE');
+if(!$fixture||!is_dir($fixture)){http_response_code(404);exit;}
+$root=dirname(__DIR__);
+$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+if($_SERVER['REQUEST_METHOD']!=='GET'){http_response_code(405);exit('Read-only fixture');}
+if($path==='/state'){header('Content-Type: application/json');echo json_encode(['sha256'=>hash_file('sha256',$fixture.'/state.json')]);exit;}
+$assetPaths=[
+ '/assets/timetable-workbench.css'=>$root.'/assets/timetable-workbench.css',
+ '/assets/timetable-workbench.js'=>$root.'/assets/timetable-workbench.js',
+ '/assets/timetable-editor-ai.js'=>$root.'/assets/timetable-editor-ai.js',
+ '/assets/timetable-warnings.css'=>$root.'/assets/timetable-warnings.css',
+ '/vendor/bootstrap.css'=>$root.'/node_modules/bootstrap/dist/css/bootstrap.min.css',
+ '/vendor/bootstrap.js'=>$root.'/node_modules/bootstrap/dist/js/bootstrap.bundle.min.js',
+ '/vendor/icons.css'=>$root.'/node_modules/bootstrap-icons/font/bootstrap-icons.css',
+ '/vendor/fonts/bootstrap-icons.woff2'=>$root.'/node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff2',
+ '/vendor/fonts/bootstrap-icons.woff'=>$root.'/node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff'
+];
+if(isset($assetPaths[$path])){
+ $type=str_ends_with($path,'.css')?'text/css':(str_ends_with($path,'.js')?'application/javascript':'font/woff2');
+ header('Content-Type: '.$type);readfile($assetPaths[$path]);exit;
+}
+function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+function show_flash(){}
+function ttb_class_grade($v){preg_match('/\d+/',$v,$m);return $m[0]??'';}
+function ttb_subject_double_gaps($entries,$classes){return [];}
+function ttb_subject_limits($data,$subject){return ['daily'=>2,'session'=>1];}
+function tkb_weeks(){return [];}
+function ttb_ai_fingerprint($data,$assignments,$plan){return 'synthetic-fingerprint';}
+$user=['role'=>'admin','name'=>'Giáo viên mẫu'];$csrf='synthetic-csrf';
+$mode=(string)($_GET['mode']??'class');if(!in_array($mode,['class','teacher','classes','teachers','unplaced','diagnostics'],true))$mode='class';
+$classes=['6A','6B','7A','7B','8A','8B','9A','9B','10A','10B','11A','11B','12A','12B'];
+$teachers=['Nguyễn An','Trần Bình','Lê Chi','Hoàng Dũng','Phạm Hà','Vũ Lan'];
+$class=(string)($_GET['class']??'6A');$teacher=(string)($_GET['teacher']??$teachers[0]);
+$subjects=['Toán','Ngữ văn','Tiếng Anh','Lịch sử','Địa lí','Sinh học','Vật lí','Hóa học','Tin học','GDĐP','HĐTN','Thể dục'];
+$entries=[];$classStats=[];$assignments=[];
+foreach($classes as$ci=>$cn){
+ $classStats[$cn]=['total'=>30,'placed'=>30,'missing'=>0];
+ for($d=2;$d<=7;$d++)for($p=1;$p<=5;$p++){
+  $subject=$subjects[($d*3+$p+$ci)%count($subjects)];$tn=$teachers[($d+$p+$ci)%count($teachers)];
+  $entries[]=['id'=>$cn.'-'.$d.'-'.$p,'activity_id'=>$cn.'-'.$d.'-'.$p,'day'=>$d,'session'=>'Sáng','period'=>$p,'subject'=>$subject,'classes'=>[$cn],'teacher'=>$tn,'locked'=>$p===1&&$d===2,'fixed_day'=>0,'fixed_session'=>'','fixed_period'=>0];
+ }
+}
+$unplaced=[['id'=>'missing-1','activity_id'=>'missing-1','subject'=>'Toán','classes'=>['6A'],'teacher'=>'Nguyễn An','fixed_day'=>0],['id'=>'missing-2','activity_id'=>'missing-2','subject'=>'Tiếng Anh','classes'=>['7A'],'teacher'=>'Vũ Lan','fixed_day'=>0]];
+$classStats['6A']['total']=31;$classStats['6A']['missing']=1;$classStats['7A']['total']=31;$classStats['7A']['missing']=1;
+$data=['_workspace_id'=>'synthetic','_workspace'=>['name'=>'Tuần 16 · Bản làm việc','week_key'=>'16'],'settings'=>['days'=>[2,3,4,5,6,7],'morning_periods'=>5,'afternoon_periods'=>4],'groups'=>[],'blocked'=>[],'class_blocked'=>[],'scope_blocks'=>[],'special_slots'=>[],'subject_limit_exceptions'=>[]];
+$plan=['id'=>'synthetic-plan','name'=>'TKB tuần 16','entries'=>$entries,'unplaced'=>$unplaced,'errors'=>[],'score'=>420,'undo_stack'=>[]];
+if(isset($_GET['empty'])){$plan=null;$entries=[];}
+$diag=['total'=>422,'placed'=>420,'unplaced'=>2,'free_class_slots'=>336,'empty_classes'=>[],'missing_class'=>['6A'=>1,'7A'=>1],'missing_subject'=>['Toán'=>1,'Tiếng Anh'=>1],'missing_teacher'=>['Nguyễn An'=>1,'Vũ Lan'=>1],'bottlenecks'=>['Cần đối chiếu ô trống'=>2]];
+$manualMode=false;$manualOpenSessions=[];$manualPool=[];$activityRules=[];$replacementPool=[];$quickUnplaced=$unplaced;$quickGrades=['6','7','8','9','10','11','12'];$classTeachers=$teachers;
+$constraintErrors=[];$duplicateRows=[];$gapRows=[];$gdpEditorRows=[];$gdpEditorWarnings=[];$gdpEditorError='';
+$_SESSION=[];
+if($path==='/tkb_xep.php'){
+ define('BASE_URL','/chuyenmon/');$tab='versions';$workspaceId='synthetic';$workspaceMeta=$data['_workspace'];
+ $workspaces=[['id'=>'synthetic','name'=>'Tuần 16 · Bản làm việc','week_key'=>'16']];
+ $data['enabled']=true;$data['plans']=$plan?[$plan]:[];$data['active_plan']=$plan['id']??'';$activePlan=$plan;
+ $source=file_get_contents($root.'/tkb_xep.php');$view=substr($source,strpos($source,'?><!doctype html>'));
+}else{
+ $source=file_get_contents($root.'/tkb_editor.php');$view=substr($source,strpos($source,'function tke_rows('));
+}
+$view=str_replace("require __DIR__.'/includes/","require '".$root.'/includes/',$view);
+$view=str_replace([
+ 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css',
+ 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
+ 'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css'
+],['/vendor/bootstrap.css','/vendor/bootstrap.js','/vendor/icons.css'],$view);
+eval($view);
