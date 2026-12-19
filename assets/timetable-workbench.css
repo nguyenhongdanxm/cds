@@ -255,3 +255,6 @@
 .ttb-workbench .wb-drag-options select{width:100%;max-width:none;margin-top:4px}
 .ttb-workbench .lesson.wb-drag-ready{cursor:grab;outline:1px dashed #6fa29b;outline-offset:-2px}
 @media(max-width:640px){.ttb-workbench .wb-drag-options{right:auto;left:0}}
+
+.wb-tools-pref-hidden .ttb-editor-workbench .side{display:none}
+.wb-tools-pref-hidden .ttb-editor-workbench .workspace{grid-template-columns:minmax(0,1fr)}
