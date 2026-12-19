@@ -153,3 +153,97 @@
 @media(max-width:1000px){.ttb-editor-workbench .app.wb-search-active #editorSteps>.wb-entity-list{display:flex;position:fixed;top:128px;left:12px;right:12px;height:300px;min-height:0;padding:16px;background:var(--wb-dark);z-index:60;border-radius:10px;box-shadow:0 10px 30px #092a3040}.ttb-editor-workbench .app.wb-search-active #editorSteps>.wb-entity-list a{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.ttb-workbench *{scroll-behavior:auto!important;transition:none!important}}
 @media print{.ttb-workbench{background:#fff}.ttb-editor-workbench .app{display:block;height:auto}.ttb-editor-workbench #editorSteps,.ttb-editor-workbench .topbar,.ttb-editor-workbench .control-row,.ttb-editor-workbench .side,.ttb-editor-workbench .wb-display-controls{display:none!important}.ttb-editor-workbench .workspace,.ttb-editor-workbench .schedule-area{display:block;overflow:visible;padding:0}.ttb-editor-workbench .schedule-area>.schedule-card{height:auto!important;min-height:0!important;break-inside:avoid}.ttb-editor-workbench .matrix-scroll{overflow:visible}.ttb-editor-workbench .schedule-grid{min-width:0}.ttb-home-workbench .tabs{display:none}.ttb-home-workbench .wb-home-layout{display:block}}
+
+
+/* Shared workflow shell: constraints and publication keep their existing forms and handlers. */
+.ttb-flow-workbench .hero{background:var(--wb-deep);border-bottom:1px solid #ffffff18}
+.ttb-flow-workbench .hero .wrap{max-width:none;padding:12px 19px!important;align-items:center;gap:12px}
+.ttb-flow-workbench .hero h3{font-size:18px;margin:0;letter-spacing:-.02em}
+.ttb-flow-workbench .hero small{font-size:11px;color:#bdd4d4}
+.ttb-flow-workbench main.wrap{max-width:none;padding:0!important}
+.ttb-flow-workbench .wb-flow-layout{display:grid;grid-template-columns:204px minmax(0,1fr);min-height:calc(100dvh - 66px)}
+.ttb-flow-workbench .steps{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;margin:0!important;padding:21px 12px;background:var(--wb-dark);border-radius:0;overflow:visible}
+.ttb-flow-workbench .steps>a{font-size:13px;color:#c6dadb;font-weight:600;padding:11px 12px;white-space:normal;line-height:1.35}
+.ttb-flow-workbench .steps>a.active{background:#28545a;color:#fff;box-shadow:inset 3px 0 var(--wb-gold)}
+.ttb-flow-workbench .steps>a:hover{background:#ffffff0c;color:#fff}
+.ttb-flow-workbench .wb-flow-content{min-width:0;padding:16px;max-width:1700px;width:100%;margin:0 auto}
+.ttb-flow-workbench .wb-flow-content h4{font-size:18px;color:#25595e}
+.ttb-flow-workbench .wb-flow-content h5{font-size:16px;color:#25595e}
+.ttb-flow-workbench .rule-nav{top:12px;border-color:var(--wb-line);padding:6px}
+.ttb-flow-workbench .rule-nav button{font-size:13px;padding:9px;color:#365e64}
+.ttb-flow-workbench .rule-nav button.active{background:#e5f2ef;color:#126f78}
+.ttb-flow-workbench .setting{background:#f7faf9;border-color:var(--wb-line);font-size:13px}
+.ttb-flow-workbench .busy-grid th,.ttb-flow-workbench .busy-grid td{height:36px}
+.ttb-flow-workbench .busy-grid th{background:#edf4f3;color:#58767b;font-size:12px}
+.ttb-flow-workbench .applied-kpi{background:#f5f9f7;border-color:var(--wb-line);padding:10px}
+.ttb-flow-workbench .applied-kpi strong{font-size:24px;color:#147680}
+/* Compact means smaller rows and chrome as well as smaller type. */
+.ttb-editor-workbench .app{grid-template-rows:54px auto minmax(0,1fr)}
+.ttb-editor-workbench .topbar{height:54px;padding:5px 14px;gap:12px}
+.ttb-editor-workbench .topbar h1{font-size:16px}
+.ttb-editor-workbench .topbar small{margin-top:2px}
+.ttb-editor-workbench .control-row{padding:5px 10px;min-height:45px;gap:5px}
+.ttb-editor-workbench .modes a{padding:5px 7px}
+.ttb-editor-workbench .schedule-area{padding:7px;gap:5px;container-type:inline-size}
+.ttb-editor-workbench .schedule-area>.toolbar{min-height:32px;padding:2px 6px;gap:5px}
+.ttb-editor-workbench .schedule-area>.toolbar .form-select{min-height:27px;padding-top:2px;padding-bottom:2px;font-size:12px}
+.ttb-editor-workbench .schedule-area>.toolbar form{gap:4px}
+.ttb-editor-workbench .schedule-area>.toolbar form>span{font-size:10px!important}
+.ttb-editor-workbench .schedule-card h3{padding:5px 9px;font-size:12px}
+.ttb-editor-workbench .schedule-grid{height:auto}
+.ttb-editor-workbench .schedule-grid thead th{height:25px}
+.ttb-editor-workbench .schedule-grid .period-head,.ttb-editor-workbench .schedule-grid tbody th{width:38px}
+.ttb-editor-workbench .schedule-grid td{height:36px}
+.ttb-editor-workbench .schedule-grid tbody th small{font-size:9px;line-height:1.15}
+.ttb-editor-workbench .schedule-area.dual{grid-template-rows:auto minmax(180px,1fr) auto minmax(100px,.65fr)}
+.ttb-editor-workbench .schedule-area.dual>.manual-hint{grid-column:1/-1;font-size:11px;padding:3px 6px}
+.ttb-editor-workbench.wb-density-compact .schedule-grid td{height:34px}
+.ttb-editor-workbench.wb-density-compact .class-editor-card .lesson{min-height:32px;padding:2px 4px;line-height:1.15}
+.ttb-editor-workbench.wb-density-compact .class-editor-card .lesson small{line-height:1.2;margin-top:1px}
+.ttb-editor-workbench.wb-density-compact .lock-badge,.ttb-editor-workbench.wb-density-compact .replacement-badge{font-size:8px;margin-top:1px;padding:0 3px;line-height:1.2}
+.ttb-editor-workbench .teacher-preview-card .lesson{min-height:25px;padding:2px 3px;line-height:1.15}
+.ttb-editor-workbench .teacher-preview-card .lesson small{line-height:1.15}
+.ttb-editor-workbench .teacher-preview-card .schedule-grid td{height:25px}
+.ttb-editor-workbench .teacher-toolbar{justify-content:flex-start}
+.ttb-editor-workbench .teacher-toolbar strong{font-size:11px!important}
+.ttb-editor-workbench .teacher-toolbar #teacherPreviewSelect{margin-left:auto;width:min(240px,48%)!important;min-width:110px!important}
+.ttb-editor-workbench #workbenchCompareToggle{font-size:10px;padding:2px 6px;white-space:nowrap}
+.ttb-editor-workbench .wb-compare-hidden .teacher-preview-card{display:none!important}
+.ttb-editor-workbench .wb-compare-hidden .schedule-area.dual{grid-template-rows:auto minmax(180px,1fr) auto}
+@media(min-width:1001px){
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside>.toolbar:not(.teacher-toolbar){grid-column:1;grid-row:1}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside>.class-editor-card{grid-column:1;grid-row:2}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside>.teacher-toolbar{grid-column:2;grid-row:1;flex-wrap:nowrap}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside>.teacher-preview-card{grid-column:2;grid-row:2}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside>.toolbar form>span{display:none}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside>.teacher-preview-card .schedule-grid{min-width:390px}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside>.class-editor-card .schedule-grid{min-width:540px}
+ .ttb-editor-workbench .wb-compare-hidden .schedule-area.dual.wb-compare-beside>.class-editor-card{grid-column:1/-1}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside:has(>.manual-hint){grid-template-rows:auto auto minmax(0,1fr)}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside>.manual-hint{grid-column:1/-1;grid-row:1}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside:has(>.manual-hint)>.toolbar{grid-row:2}
+ .ttb-editor-workbench .schedule-area.dual.wb-compare-beside:has(>.manual-hint)>.schedule-card{grid-row:3}
+}
+@media(min-width:1700px){.ttb-flow-workbench .wb-flow-layout{grid-template-columns:224px minmax(0,1fr)}}
+@media(max-width:1000px){
+ .ttb-editor-workbench .topbar{height:auto;min-height:54px;padding:7px 12px}
+ .ttb-editor-workbench .schedule-area{container-type:normal}
+ .ttb-editor-workbench .schedule-area.dual>.class-editor-card{height:440px!important}
+ .ttb-editor-workbench .schedule-area.dual>.teacher-preview-card{height:290px!important}
+ .ttb-editor-workbench .teacher-toolbar{flex-wrap:wrap}
+ .ttb-flow-workbench .wb-flow-layout{grid-template-columns:175px minmax(0,1fr)}
+ .ttb-flow-workbench .wb-flow-content{padding:12px}
+}
+@media(max-width:640px){
+ .ttb-flow-workbench .wb-flow-layout{display:block}
+ .ttb-flow-workbench .steps{flex-direction:row;overflow:auto;padding:7px;gap:3px}
+ .ttb-flow-workbench .steps>a{white-space:nowrap;min-width:max-content;padding:9px;font-size:12px}
+ .ttb-flow-workbench .steps>.wb-brand,.ttb-flow-workbench .steps>.wb-rail-caption{display:none}
+ .ttb-flow-workbench .hero .wrap{padding:10px 12px!important;flex-wrap:wrap}
+ .ttb-flow-workbench .hero h3{font-size:17px}
+ .ttb-flow-workbench .availability-picker{flex-wrap:wrap;width:100%}
+ .ttb-flow-workbench .availability-picker select{min-width:0;max-width:100%}
+ .ttb-flow-workbench .wb-flow-content>.row{--bs-gutter-x:12px}
+}
+@media print{.ttb-flow-workbench .steps,.ttb-flow-workbench .hero{display:none}.ttb-flow-workbench .wb-flow-layout{display:block}.ttb-editor-workbench .teacher-preview-card{display:grid!important}}
