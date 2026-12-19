@@ -50,6 +50,7 @@
   // Store one display preference only; never store school or timetable records.
   var toolsKey = 'cds.tkb.ui.tools';
   try { if (localStorage.getItem(toolsKey) === 'hidden') app.classList.add('wb-tools-collapsed'); } catch (_) {}
+  document.documentElement.classList.remove('wb-tools-pref-hidden');
   function rememberTools() {
     try { localStorage.setItem(toolsKey, app.classList.contains('wb-tools-collapsed') ? 'hidden' : 'visible'); } catch (_) {}
   }
