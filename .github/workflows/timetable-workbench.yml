@@ -7,6 +7,8 @@ on:
       - 'tkb_constraints.php'
       - 'tkb_publish.php'
       - 'assets/timetable-workbench.*'
+      - 'assets/timetable-editor-controls.js'
+      - 'includes/timetable_editor_assist.php'
       - 'includes/timetable_workbench_entities.php'
       - 'tests/timetable_workbench*'
       - '.github/workflows/timetable-workbench.yml'
@@ -33,6 +35,8 @@ jobs:
           php -l includes/timetable_workbench_entities.php
           php -l tests/timetable_workbench_fixture.php
           node --check assets/timetable-workbench.js
+          node --check assets/timetable-editor-controls.js
+          php -l includes/timetable_editor_assist.php
           php tests/timetable_editor_ai_test.php
           node tests/timetable_editor_ai_ui_test.cjs
       - run: npm install --no-save --package-lock=false playwright bootstrap@5.3.3 bootstrap-icons@1.11.3
