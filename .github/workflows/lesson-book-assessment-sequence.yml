@@ -1,0 +1,30 @@
+name: Lesson book assessment signing order
+on:
+  pull_request:
+    paths:
+      - 'chuyenmon/includes/lesson_book_store.php'
+      - 'includes/database_lesson_book.php'
+      - 'tests/lesson_book_assessment_sequence_test.php'
+      - 'tests/program_flexible_sign_test.php'
+      - '.github/workflows/lesson-book-assessment-sequence.yml'
+  workflow_dispatch:
+jobs:
+  assessment-sequence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring
+      - run: |
+          php -l chuyenmon/includes/lesson_book_store.php
+          php -l includes/database_lesson_book.php
+          php -l tests/lesson_book_assessment_sequence_test.php
+          php tests/lesson_book_assessment_sequence_test.php
+          php tests/lesson_book_assessment_sequence_test.php --ui-resolver
+          php tests/program_flexible_sign_test.php
+          php tests/lesson_book_sign_validation_test.php
+          php tests/lesson_book_sign_performance_test.php
+          php tests/lesson_book_write_cache_test.php
+          php tests/lesson_book_primary_guard_test.php
