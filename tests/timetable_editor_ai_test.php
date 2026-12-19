@@ -26,7 +26,7 @@ rejects(fn()=>tte_ai_apply($apply,$preview,'csrf'),'Replay against changed draft
 foreach(['csrf'=>'wrong','workspace_id'=>'other','plan_id'=>'other','fingerprint'=>'stale']as$key=>$value){$bad=$post;$bad[$key]=$value;rejects(fn()=>tte_ai_prepare($bad,$data,$assignments,'csrf'),'Preview '.$key);$bad=$apply;$bad[$key]=$value;rejects(fn()=>tte_ai_apply($bad,$preview,'csrf'),'Apply '.$key);}
 $old=$preview;$old['created_at']=time()-901;rejects(fn()=>tte_ai_apply($apply,$old,'csrf'),'Expired');$bad=$apply;$bad['preview_token']='';rejects(fn()=>tte_ai_apply($bad,$preview,'csrf'),'Empty token');
 $changed=$data;$changed['settings']['max_teacher_daily']=1;$GLOBALS['state']=$changed;rejects(fn()=>tte_ai_apply($apply,$preview,'csrf'),'Changed constraints');$GLOBALS['state']=$data;
-$GLOBALS['assignments'][0]['periods']=2;rejects(fn()=>tte_ai_apply($apply,$preview,'csrf'),'Changed PCCM');$GLOBALS['assignments']=$assignments;
+$originalAssignments=$assignments;$GLOBALS['assignments'][0]['periods']=2;rejects(fn()=>tte_ai_apply($apply,$preview,'csrf'),'Changed PCCM');$GLOBALS['assignments']=$originalAssignments;
 $GLOBALS['busy']=true;rejects(fn()=>tte_ai_apply($apply,$preview,'csrf'),'Optimizer busy');unset($GLOBALS['busy']);
 $GLOBALS['fail_save']=true;rejects(fn()=>tte_ai_apply($apply,$preview,'csrf'),'Save failure');unset($GLOBALS['fail_save']);check($GLOBALS['state']===$data,'Failed save leaves synthetic state unchanged');
 $invalid=$preview;$invalid['candidate']['entries'][0]['day']=9;rejects(fn()=>tte_ai_apply($apply,$invalid,'csrf'),'Revalidate invalid candidate');
