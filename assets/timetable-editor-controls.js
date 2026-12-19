@@ -13,8 +13,9 @@ function timetableExamOverlap(a,b) {
 // Keep the confirmation panel below its toggle on narrow screens, with internal scrolling.
 document.querySelectorAll('.wb-exam-controls').forEach(function (details) {
   function positionExamPanel() {
-    if (!details.open || window.innerWidth > 640) return;
     var panel = details.querySelector('.wb-drag-options');
+    if (window.innerWidth > 640) { panel.style.top = ''; panel.style.maxHeight = '70dvh'; return; }
+    if (!details.open) return;
     var edge = details.querySelector('summary').getBoundingClientRect().bottom;
     var top = Math.max(8, Math.min(edge + 5, window.innerHeight - 160));
     panel.style.top = top + 'px'; panel.style.maxHeight = Math.max(100, window.innerHeight - top - 12) + 'px';

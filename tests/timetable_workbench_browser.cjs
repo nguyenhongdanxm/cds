@@ -101,6 +101,9 @@ const assert = require('node:assert/strict');
     await page.screenshot({path:path.join(artifactDir,'exam-mobile.png'),fullPage:true});
     await page.locator('.wb-exam-controls>summary').click();
     await page.setViewportSize({width:1600,height:1000});
+    await page.locator('.wb-exam-controls>summary').click();
+    assert.ok(await page.locator('.wb-drag-options').evaluate(node=>{const r=node.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Exam panel restores desktop position after mobile resize');
+    await page.locator('.wb-exam-controls>summary').click();
     for (const mode of ['teacher','classes','teachers','unplaced','diagnostics']) {
       await page.goto(base + '/tkb_editor.php?mode=' + mode);
       await page.locator('.wb-ai-prompts').waitFor({state:'attached'});
