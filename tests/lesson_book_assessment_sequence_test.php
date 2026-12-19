@@ -1,6 +1,7 @@
 <?php
 require __DIR__.'/support/load_functions.php';
 require __DIR__.'/../includes/json_store.php';
+require __DIR__.'/../chuyenmon/includes/lesson_book_sign_validation.php';
 function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
 $dir=sys_get_temp_dir().'/cds-assessment-'.bin2hex(random_bytes(5));mkdir($dir,0700);
 define('LB_RECORDS_FILE',$dir.'/records.json');
