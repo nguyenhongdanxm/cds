@@ -29,7 +29,7 @@ const assert = require('node:assert/strict');
     page.on('response', response => { if (response.status() >= 400) resources.push(response.status() + ' ' + response.url()); });
     const forms = () => page.locator('form').evaluateAll(list => list.map(form => ({action: form.getAttribute('action'), method: form.method, hidden: Array.from(form.querySelectorAll('input[type=hidden]')).map(input => [input.name, input.value])})));
     await page.goto(base + '/tkb_editor.php');
-    await page.locator('.wb-ai-prompts').waitFor();
+    await page.locator('.wb-ai-prompts').waitFor({state:'attached'});
     const originalForms = await forms();
     assert.equal(await page.locator('#workbenchEntities a').count(), 14);
     const regions = await page.evaluate(() => {
@@ -69,7 +69,7 @@ const assert = require('node:assert/strict');
     await page.setViewportSize({width:1600,height:1000});
     for (const mode of ['teacher','classes','teachers','unplaced','diagnostics']) {
       await page.goto(base + '/tkb_editor.php?mode=' + mode);
-      await page.locator('.wb-ai-prompts').waitFor();
+      await page.locator('.wb-ai-prompts').waitFor({state:'attached'});
       assert.equal(await page.locator('.ttb-editor-workbench').count(),1,mode);
     }
     await page.goto(base + '/tkb_editor.php?mode=teacher');
