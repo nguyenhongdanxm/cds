@@ -247,3 +247,19 @@
  .ttb-flow-workbench .wb-flow-content>.row{--bs-gutter-x:12px}
 }
 @media print{.ttb-flow-workbench .steps,.ttb-flow-workbench .hero{display:none}.ttb-flow-workbench .wb-flow-layout{display:block}.ttb-editor-workbench .teacher-preview-card{display:grid!important}}
+
+.ttb-workbench .wb-drag-controls{position:relative;font-size:12px}
+.ttb-workbench .wb-drag-controls>summary{cursor:pointer;white-space:nowrap;border:1px solid var(--wb-line);border-radius:7px;padding:5px 8px;background:#fff;color:#36575d;list-style:none}
+.ttb-workbench .wb-drag-options{position:absolute;top:calc(100% + 7px);right:0;width:300px;max-width:calc(100vw - 24px);padding:12px;display:grid;gap:9px;background:#fff;border:1px solid var(--wb-line);border-radius:10px;box-shadow:0 10px 30px #092a3030;z-index:90}
+.ttb-workbench .wb-drag-options label{display:block;white-space:normal;color:#36575d;font-size:12px}
+.ttb-workbench .wb-drag-options select{width:100%;max-width:none;margin-top:4px}
+.ttb-workbench .lesson.wb-drag-ready{cursor:grab;outline:1px dashed #6fa29b;outline-offset:-2px}
+@media(max-width:640px){.ttb-workbench .wb-drag-options{position:fixed;right:12px;left:12px;top:120px;width:auto;max-height:calc(100dvh - 140px);overflow:auto}}
+
+.wb-tools-pref-hidden .ttb-editor-workbench .side{display:none}
+.wb-tools-pref-hidden .ttb-editor-workbench .workspace{grid-template-columns:minmax(0,1fr)}
+
+.ttb-editor-workbench .wb-exam-controls .wb-drag-options label{display:block!important;white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.ttb-editor-workbench .wb-exam-controls .wb-drag-options select{max-width:100%}
+.ttb-editor-workbench .wb-exam-controls .wb-drag-options form{display:grid;white-space:normal}
+@media(max-width:640px){.ttb-editor-workbench .wb-exam-controls .wb-drag-options{width:auto!important}}

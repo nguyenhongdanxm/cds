@@ -47,6 +47,13 @@
     document.body.classList.remove('wb-density-comfortable', 'wb-density-compact');
     if (['comfortable', 'compact'].indexOf(event.target.value) !== -1) document.body.classList.add('wb-density-' + event.target.value);
   });
+  // Store one display preference only; never store school or timetable records.
+  var toolsKey = 'cds.tkb.ui.tools';
+  try { if (localStorage.getItem(toolsKey) === 'hidden') app.classList.add('wb-tools-collapsed'); } catch (_) {}
+  document.documentElement.classList.remove('wb-tools-pref-hidden');
+  function rememberTools() {
+    try { localStorage.setItem(toolsKey, app.classList.contains('wb-tools-collapsed') ? 'hidden' : 'visible'); } catch (_) {}
+  }
   function syncPanelButtons() {
     var collapsed = app.classList.contains('wb-tools-collapsed');
     document.querySelectorAll('[data-wb-panel-toggle]').forEach(function (button) {
@@ -55,11 +62,11 @@
   }
   document.querySelectorAll('[data-wb-panel-toggle]').forEach(function (button) {
     button.addEventListener('click', function () {
-      app.classList.toggle('wb-tools-collapsed'); syncPanelButtons();
+      app.classList.toggle('wb-tools-collapsed'); rememberTools(); syncPanelButtons();
     });
   });
   document.getElementById('workbenchAiToggle')?.addEventListener('click', function () {
-    app.classList.remove('wb-tools-collapsed'); syncPanelButtons();
+    app.classList.remove('wb-tools-collapsed'); rememberTools(); syncPanelButtons();
     document.querySelector('[data-side="ai"]')?.click();
     if (window.matchMedia('(max-width: 1000px)').matches) side?.scrollIntoView({block: 'start', behavior: 'auto'});
     document.getElementById('editorAiCommand')?.focus({preventScroll: true});
@@ -78,7 +85,9 @@
     var field = document.getElementById('editorAiCommand');
     var prompts = document.createElement('div'); prompts.className = 'wb-ai-prompts';
     prompts.setAttribute('aria-label', 'Điền yêu cầu mẫu, chưa gửi');
-    [['Kiểm tra lịch', 'Kiểm tra lỗi TKB'], ['Xếp tiết còn thiếu', 'Xếp tiết còn thiếu lớp ' + (app.dataset.wbClass || '')]].forEach(function (item) {
+    var mode = aiPanel.dataset.mode;
+    var scope = mode === 'teacher' ? 'giáo viên ' + aiPanel.dataset.teacher : mode === 'class' ? 'lớp ' + aiPanel.dataset.class : 'toàn trường';
+    [['Kiểm tra lịch', 'Kiểm tra lỗi TKB'], ['Xếp tiết còn thiếu', 'Xếp tiết còn thiếu ' + scope], ['Giảm tiết trống', mode === 'teacher' ? 'Giảm tiết trống cho ' + scope : 'Giảm tiết trống cho toàn trường']].forEach(function (item) {
       var button = document.createElement('button'); button.type = 'button'; button.textContent = item[0];
       button.title = 'Điền nội dung để xem lại trước khi gửi';
       button.addEventListener('click', function () {
@@ -90,4 +99,5 @@
     aiPanel.insertBefore(prompts, document.getElementById('editorAiCommandForm'));
   }
 })();
+
 

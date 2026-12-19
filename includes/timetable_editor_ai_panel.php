@@ -6,10 +6,11 @@ $aiStale=$aiPreview&&(($aiPreview['fingerprint']??'')!==$aiFingerprint||time()-(
 $aiNotice=(string)($_SESSION['tte_ai_notice']??'');unset($_SESSION['tte_ai_notice']);
 $aiUrl='/tkb_editor.php?'.http_build_query(['mode'=>$mode,'class'=>$class,'teacher'=>$teacher,'assistant'=>'1']);
 ?>
-<div class="side-body d-none" id="sideAi" style="overflow-wrap:anywhere" data-open="<?=isset($_GET['assistant'])?'1':'0'?>">
+<div class="side-body d-none" id="sideAi" style="overflow-wrap:anywhere" data-open="<?=isset($_GET['assistant'])?'1':'0'?>" data-mode="<?=e($mode)?>" data-class="<?=e($class)?>" data-teacher="<?=e($teacher)?>">
   <h3 class="h6"><i class="bi bi-stars"></i> Trợ lý AI chỉnh TKB</h3>
   <p class="small text-muted">Đang mở: <strong><?=e($plan['name']??'Phương án')?></strong>. AI đề xuất, thầy/cô xem trước và chọn áp dụng vào bản nháp.</p>
   <?php if($aiNotice!==''):?><div class="alert alert-info small" role="status"><?=e($aiNotice)?></div><?php endif;?>
+  <div class="mb-2 small"><label for="editorAiScope" class="form-label fw-bold">Phạm vi khi yêu cầu chưa ghi rõ</label><select id="editorAiScope" class="form-select form-select-sm"><option value="screen">Theo màn hình: <?=e($mode==='teacher'?'GV '.$teacher:($mode==='class'?'lớp '.$class:'toàn trường'))?></option><option value="school">Toàn trường</option></select><div class="text-muted mt-1" id="editorAiSelection">Bấm tiết trên bảng để dùng trong yêu cầu “tiết này”.</div></div>
   <form method="post" action="<?=e($aiUrl)?>" id="editorAiCommandForm">
     <input type="hidden" name="action" value="editor_ai_preview">
     <input type="hidden" name="csrf" value="<?=e($csrf)?>">
@@ -41,3 +42,4 @@ $aiUrl='/tkb_editor.php?'.http_build_query(['mode'=>$mode,'class'=>$class,'teach
   <?php endif;?>
   <p class="small text-muted mt-3">Tiết cố định, ô bận, phòng và buổi không học được kiểm tra bằng bộ xếp hiện có. Muốn thêm ngày/buổi nghỉ, khai báo tại mục Ràng buộc rồi yêu cầu AI xếp lại. Bản nháp chỉ được công bố bằng thao tác Công bố riêng.</p>
 </div>
+

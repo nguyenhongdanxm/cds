@@ -35,11 +35,12 @@ function ttb_ai_unique_entry(array $plan,array $selector): int {
         throw new RuntimeException(!$found?'Không có tiết khớp yêu cầu.':'Có '.count($found).' tiết khớp. Hãy bổ sung thứ, buổi hoặc số tiết: '.implode(' | ',$examples));}
     return $found[0];
 }
-function ttb_ai_interpret(string $text,array $assignments): array {
+function ttb_ai_interpret(string $text,array $assignments,array $view=[]): array {
     // Lệnh chuyển buổi đầy đủ vẫn hoạt động ngay cả khi dịch vụ AI tạm ngừng.
     try{return ['action'=>'transfer_session','transfer'=>ttb_ai_parse_transfer($text)];}catch(RuntimeException $e){}
     require_once __DIR__.'/ai_service.php';
     $context=['command'=>$text,'classes'=>array_values(array_unique(array_column($assignments,'class'))),'teachers'=>array_values(array_unique(array_column($assignments,'teacher'))),'subjects'=>array_values(array_unique(array_column($assignments,'subject')))];
+    if($view)$context['current_view']=$view;
     $response=cds_ai_call('tkb','command',json_encode($context,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE));
     if(empty($response['ok']))throw new RuntimeException((string)($response['message']??'Không hiểu được lệnh AI.'));
     $content=trim((string)$response['content']);$content=preg_replace('/^```(?:json)?\s*|\s*```$/u','',$content);
@@ -112,3 +113,4 @@ function ttb_ai_execute_intent(array $data,array $assignments,array $plan,array 
     if($action==='fill')$result['message'].=' Còn '.count($copy['unplaced']??[]).' tiết chưa xếp; các tiết chưa có vị trí hợp lệ được giữ lại để xử lý tiếp.';
     return $result;
 }
+
