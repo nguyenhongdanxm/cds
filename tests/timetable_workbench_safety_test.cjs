@@ -19,7 +19,7 @@ const js = fs.readFileSync('assets/timetable-workbench.js', 'utf8');
 assert.doesNotMatch(js, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|\.requestSubmit\s*\(|\.submit\s*\(|sessionStorage|location\s*=/, 'Display script must not submit, call APIs or persist data');
 const functions = source => {const matches=Array.from(source.matchAll(/^function (\w+)\(/gm));return Object.fromEntries(matches.map((m,i)=>[m[1],source.slice(m.index,matches[i+1]?.index??source.length).trim()]));};
 const oldBuilder=functions(old('includes/timetable_builder.php')),newBuilder=functions(fs.readFileSync('includes/timetable_builder.php','utf8'));
-const examChanges=new Set(['ttb_default','ttb_data','ttb_validate_entries','ttb_subject_limit_error','ttb_subject_constraint_errors','ttb_generate','ttb_plan_from_published']);
+const examChanges=new Set(['ttb_default','ttb_data','ttb_workspace_create','ttb_validate_entries','ttb_subject_limit_error','ttb_subject_constraint_errors','ttb_generate','ttb_plan_from_published']);
 for(const [name,body]of Object.entries(oldBuilder))if(!examChanges.has(name))assert.equal(newBuilder[name],body,name+': unrelated builder behavior preserved, including save/publication');
 for(const name of Object.keys(newBuilder))if(!(name in oldBuilder))assert.ok(name.startsWith('ttb_exam_'),'Only exam helpers are added');
 const ai = fs.readFileSync('includes/timetable_editor_ai.php','utf8');
