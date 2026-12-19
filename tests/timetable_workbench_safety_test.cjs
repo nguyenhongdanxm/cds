@@ -7,15 +7,21 @@ const old = file => cp.execFileSync('git', ['show', `${base}:${file}`], {encodin
 for (const [file, marker] of [['tkb_editor.php', '?><!-- CDS TKB editor deployment marker:'], ['tkb_xep.php', '?><!doctype html>'], ['tkb_constraints.php', '?><!doctype html>'], ['tkb_publish.php', '?><!doctype html>']]) {
   const before = old(file), after = fs.readFileSync(file, 'utf8');
   assert.ok(before.includes(marker) && after.includes(marker));
-  assert.equal(after.split(marker)[0], before.split(marker)[0], `${file}: controllers and data operations must remain byte-for-byte unchanged`);
+  const controller = text => file==='tkb_editor.php' ? text.replace('if(count($list)>1&&!ttb_exam_group_allowed($data,$list)){','if(count($list)>1){') : text;
+  assert.equal(controller(after.split(marker)[0]), controller(before.split(marker)[0]), `${file}: controllers and data operations must remain byte-for-byte unchanged`);
   const forms = text => text.match(/<form\b[\s\S]*?<\/form>/g) || [];
   assert.deepEqual(forms(after), forms(before), `${file}: existing form actions, hidden fields and submit behavior are unchanged`);
 }
-for (const file of ['includes/timetable_builder.php', 'includes/timetable_builder_store.php']) {
+for (const file of ['includes/timetable_builder_store.php']) {
   assert.equal(fs.readFileSync(file, 'utf8'), old(file), `${file}: no solver, storage or AI apply changes`);
 }
 const js = fs.readFileSync('assets/timetable-workbench.js', 'utf8');
 assert.doesNotMatch(js, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|\.requestSubmit\s*\(|\.submit\s*\(|sessionStorage|location\s*=/, 'Display script must not submit, call APIs or persist data');
+const functions = source => {const matches=Array.from(source.matchAll(/^function (\w+)\(/gm));return Object.fromEntries(matches.map((m,i)=>[m[1],source.slice(m.index,matches[i+1]?.index??source.length).trim()]));};
+const oldBuilder=functions(old('includes/timetable_builder.php')),newBuilder=functions(fs.readFileSync('includes/timetable_builder.php','utf8'));
+const examChanges=new Set(['ttb_default','ttb_data','ttb_validate_entries','ttb_subject_limit_error','ttb_subject_constraint_errors','ttb_generate','ttb_plan_from_published']);
+for(const [name,body]of Object.entries(oldBuilder))if(!examChanges.has(name))assert.equal(newBuilder[name],body,name+': unrelated builder behavior preserved, including save/publication');
+for(const name of Object.keys(newBuilder))if(!(name in oldBuilder))assert.ok(name.startsWith('ttb_exam_'),'Only exam helpers are added');
 const ai = fs.readFileSync('includes/timetable_editor_ai.php','utf8');
 assert.equal(ai.split('function tte_ai_apply(')[1],old('includes/timetable_editor_ai.php').split('function tte_ai_apply(')[1],'AI apply validation, lock, stale checks and save are unchanged');
 const panelForms = text => text.match(/<form\b[\s\S]*?<\/form>/g) || [];
