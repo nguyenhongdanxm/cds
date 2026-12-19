@@ -1,0 +1,43 @@
+name: Timetable workbench presentation safety
+on:
+  pull_request:
+    paths:
+      - 'tkb_editor.php'
+      - 'tkb_xep.php'
+      - 'assets/timetable-workbench.*'
+      - 'includes/timetable_workbench_entities.php'
+      - 'tests/timetable_workbench*'
+      - '.github/workflows/timetable-workbench.yml'
+jobs:
+  presentation-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring
+      - name: Preserve controllers, forms, storage and solver
+        env:
+          CDS_UI_BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node tests/timetable_workbench_safety_test.cjs
+          php -l tkb_editor.php
+          php -l tkb_xep.php
+          php -l includes/timetable_workbench_entities.php
+          php -l tests/timetable_workbench_fixture.php
+          node --check assets/timetable-workbench.js
+          php tests/timetable_editor_ai_test.php
+          node tests/timetable_editor_ai_ui_test.cjs
+      - run: npm install --no-save --package-lock=false playwright bootstrap@5.3.3 bootstrap-icons@1.11.3
+      - run: npx playwright install --with-deps chromium
+      - name: Real presentation on synthetic read-only fixture
+        run: node tests/timetable_workbench_browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timetable-workbench-preview
+          path: artifacts/timetable-workbench/
+          if-no-files-found: ignore
