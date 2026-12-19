@@ -20,7 +20,7 @@ try{foreach(['json','sql']as$mode){
     ttb_store_save('workspace:legacy',CDS_TTB_FILE,$source);
     $before=ttb_store_load('workspace:legacy',CDS_TTB_FILE);$hash=is_file(CDS_TTB_FILE)?hash_file('sha256',CDS_TTB_FILE):'';
     $row=ttb_workspace_create('Tuần mới','2026-w7','legacy');$id=$row['id'];$copy=ttb_store_load('workspace:'.$id,ttb_workspace_file($id));
-    $expected=$source;$expected['updated_at']=$copy['updated_at'];check($copy===$expected,'Every source field and all 12 plans retained: '.$mode);
+    $expected=$source;$expected['exam_sessions']=[];check($copy['exam_sessions']===[],'Single-week exam exceptions do not propagate to the copied week');$expected['updated_at']=$copy['updated_at'];check($copy===$expected,'Ordinary source fields and all 12 plans retained, exam mode reset: '.$mode);
     check($row['week_key']==='2026-w7'&&$id!=='legacy'&&$_SESSION['ttb_workspace_id']===$id,'New week identity selected');
     $data=ttb_data();check($data['_workspace_id']===$id&&ttb_plan($data,$data['active_plan'])['id']==='p5','Active plan resolves in new workspace');
     $data['future_constraint']['nested']['value']=99;$plan=ttb_plan($data,$data['active_plan']);$plan['entries'][0]['period']=4;ttb_replace_plan($data,$plan);check(ttb_save($data),'Save edited copy');
@@ -34,3 +34,4 @@ try{foreach(['json','sql']as$mode){
     $GLOBALS['fail']='workspaces';$files=glob($root.'/timetable_builder_*.json');try{ttb_workspace_create('Fail','','legacy');throw new LogicException('Unexpected success');}catch(RuntimeException $e){}check(ttb_workspaces()===$rows&&$_SESSION===$session,'Registry failure preserves selection and registry');check(glob($root.'/timetable_builder_*.json')===$files,'No orphan JSON after registry failure');unset($GLOBALS['fail']);
     echo "PASS $mode: full clone, 12 plans, active plan, future fields, source isolation, blank/edit paths, invalid sources and failed registration\n";
 }}finally{foreach(glob($root.'/*')as$file)unlink($file);rmdir($root);}
+
