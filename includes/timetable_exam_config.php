@@ -30,6 +30,8 @@ function tte_exam_prepare(array $post,array $data,array $assignments,string $csr
     }else throw new RuntimeException('Thao tác kiểm tra không hợp lệ.');
     $copy=$data;$copy['exam_sessions']=$rules;
     foreach($copy['plans']as$i=>$plan){
+        $entries=(array)($plan['entries']??[]);
+        foreach($entries as$j=>$a)foreach(array_slice($entries,$j+1)as$b)if(($a['teacher']??'')===($b['teacher']??'')&&ttb_exam_overlap_allowed($data,$a,$b)&&!ttb_exam_overlap_allowed($copy,$a,$b))throw new RuntimeException('Chưa tắt chế độ: vẫn còn các lớp kiểm tra cùng giờ dùng ngoại lệ này. Hãy chuyển các tiết đó trước.');
         $before=ttb_ai_errors($data,$assignments,$plan);$after=ttb_ai_errors($copy,$assignments,$plan);
         if(array_diff($after,$before))throw new RuntimeException('Chưa tắt chế độ: lịch còn tiết chỉ hợp lệ trong buổi kiểm tra. Hãy chuyển các tiết đó trước.');
         $copy['plans'][$i]['errors']=$after;
