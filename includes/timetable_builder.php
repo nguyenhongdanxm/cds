@@ -45,6 +45,8 @@ function ttb_workspace_create(string$name,string$weekKey='',string$copyFrom='',b
         // ID phương án thuộc phạm vi từng workspace, không phải ID toàn hệ thống.
         $data=array_merge($data,$source);
     }
+    // Exam exceptions are for one week only; cloning a week must not silently enable them.
+    $data['exam_sessions']=[];
     if(!$copyPlans){$data['plans']=[];$data['active_plan']='';}
     unset($data['_workspace_id'],$data['_workspace']);
     $id='week_'.date('YmdHis').'_'.bin2hex(random_bytes(8));
