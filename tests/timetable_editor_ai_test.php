@@ -69,7 +69,31 @@ $gapActivities=ttb_apply_lesson_rules(ttb_activities($gapAssignments,[]),$gapDat
 foreach($gapActivities as$i=>$a)$gapPlan['entries'][]=$a+['activity_id'=>$a['id'],'day'=>2,'session'=>'Sáng','period'=>$i?3:1];
 $optimized=ttb_ai_execute_intent($gapData,$gapAssignments,$gapPlan,['action'=>'optimize_gaps','selector'=>['teacher'=>'Cô An']]);
 check($optimized['changed']&&ttb_ai_gap_count($optimized['plan']['entries'])<ttb_ai_gap_count($gapPlan['entries']),'Optimize gaps improves actual schedule');
-$disabledPost=$post;$disabledPost['ai_command']='Kiểm tra lỗi TKB';rejects(fn()=>tte_ai_prepare($disabledPost,$data,$assignments,'csrf'),'Disabled AI service');
+$disabledPost=$post;$disabledPost['ai_command']='Yêu cầu phức tạp chưa hỗ trợ';rejects(fn()=>tte_ai_prepare($disabledPost,$data,$assignments,'csrf'),'Disabled AI service');
+// Common commands work without a configured provider, always through the real validators.
+$checkPost=$post;$checkPost['ai_command']='kiem tra loi tkb';$local=tte_ai_prepare($checkPost,$data,$assignments,'csrf');
+check($local['candidate']===null&&$local['changes']===[],'Offline check is read-only');
+$screen=['ai_scope'=>'screen','ai_view_mode'=>'class','ai_view_class'=>'10A'];
+$intent=tte_assist_interpret('Xếp tiết còn thiếu',$screen,$assignments,$plan);
+check($intent['selector']===['class'=>'10A'],'Fill inherits current class');
+$intent=tte_assist_interpret('Xếp tiết còn thiếu lớp 10B',$screen,$assignments,$plan);
+check($intent['selector']===['class'=>'10B'],'Explicit scope overrides current view');
+check(tte_assist_interpret('Xếp tiết còn thiếu toàn trường',$screen,$assignments,$plan)['selector']===[],'Explicit school scope');
+check(tte_assist_interpret('Xếp tiết còn thiếu',['ai_scope'=>'school']+$screen,$assignments,$plan)['selector']===[],'School scope switch');
+$teacherScreen=['ai_view_mode'=>'teacher','ai_view_teacher'=>'Cô An'];
+check(tte_assist_interpret('Giảm tiết trống',$teacherScreen,$assignments,$plan)['selector']===['teacher'=>'Cô An'],'Optimize current teacher');
+rejects(fn()=>tte_assist_interpret('Giảm tiết trống',$screen,$assignments,$plan),'Do not silently optimize entire school from a class');
+$movePost=$post+$screen;$movePost['ai_command']='Chuyển tiết 1 chiều thứ 4 sang tiết 2 sáng thứ 3';
+$local=tte_ai_prepare($movePost,$data,$assignments,'csrf');check(count($local['changes'])===1&&$local['candidate']['entries'][1]===$plan['entries'][1],'Contextual move preserves other class');
+$movePost['ai_selected_id']=$plan['entries'][0]['activity_id'];$movePost['ai_command']='Chuyển tiết này sang tiết 2 sáng thứ 3';
+$local=tte_ai_prepare($movePost,$data,$assignments,'csrf');check(count($local['changes'])===1,'Selected lesson resolves reference');
+$bad=$movePost;$bad['ai_selected_id']=$plan['entries'][1]['activity_id'];rejects(fn()=>tte_ai_prepare($bad,$data,$assignments,'csrf'),'Selected lesson outside view');
+$bad=$movePost;unset($bad['ai_selected_id']);rejects(fn()=>tte_ai_prepare($bad,$data,$assignments,'csrf'),'Missing selected lesson');
+$bad=$movePost;$bad['ai_view_class']='unknown';rejects(fn()=>tte_ai_prepare($bad,$data,$assignments,'csrf'),'Unknown current class');
+$lockedData=$data;$lockedData['plans'][0]['entries'][0]['locked']=true;$lp=$lockedData['plans'][0];$bad=postFor($lockedData,$lp)+$screen;$bad['ai_command']='Chuyển tiết 1 chiều thứ 4 sang tiết 2 sáng thứ 3';
+rejects(fn()=>tte_ai_prepare($bad,$lockedData,$assignments,'csrf'),'Contextual move still rejects locked lesson');
+$ambiguous=$plan;$ambiguous['entries'][]=$plan['entries'][0];rejects(fn()=>tte_assist_interpret('Chuyển tiết này sang tiết 2 sáng thứ 3',[], $assignments,$ambiguous),'Ambiguous reference needs selection');
+echo "PASS contextual assistant: offline commands, screen/explicit scope, selected lesson, unchanged other classes and existing protections\n";
 // Render the actual editor with only bootstrap/config includes replaced by fixture state.
 function cds_user(){return ['role'=>'admin'];}
 function show_flash(){}
@@ -80,4 +104,5 @@ $page=str_replace('__DIR__',var_export(dirname(realpath($path)),true),$page);
 ob_start();eval('?>'.$page);$editorHtml=ob_get_clean();
 check(str_contains($editorHtml,'data-side="ai"')&&str_contains($editorHtml,'id="editorAiCommandForm"')&&str_contains($editorHtml,'/assets/timetable-editor-ai.js'),'Actual editor renders integrated AI panel');
 echo "PASS: fill, gap optimization and actual editor rendering without live config\n";
+
 
