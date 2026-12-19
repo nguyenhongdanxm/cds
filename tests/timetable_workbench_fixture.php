@@ -11,6 +11,7 @@ $assetPaths=[
  '/assets/timetable-publish-review.js'=>$root.'/assets/timetable-publish-review.js',
  '/assets/timetable-workbench.css'=>$root.'/assets/timetable-workbench.css',
  '/assets/timetable-workbench.js'=>$root.'/assets/timetable-workbench.js',
+ '/assets/timetable-editor-controls.js'=>$root.'/assets/timetable-editor-controls.js',
  '/assets/timetable-editor-ai.js'=>$root.'/assets/timetable-editor-ai.js',
  '/assets/timetable-warnings.css'=>$root.'/assets/timetable-warnings.css',
  '/vendor/bootstrap.css'=>$root.'/node_modules/bootstrap/dist/css/bootstrap.min.css',
@@ -49,6 +50,7 @@ foreach($classes as$ci=>$cn){
   $entries[]=['id'=>$cn.'-'.$d.'-'.$p,'activity_id'=>$cn.'-'.$d.'-'.$p,'day'=>$d,'session'=>'Sáng','period'=>$p,'subject'=>$subject,'classes'=>[$cn],'teacher'=>$tn,'locked'=>$p===1&&$d===2,'fixed_day'=>0,'fixed_session'=>'','fixed_period'=>0];
  }
 }
+$entries[1]['fixed_day']=2;$entries[1]['fixed_session']='Sáng';$entries[1]['fixed_period']=2;
 $unplaced=[['id'=>'missing-1','activity_id'=>'missing-1','subject'=>'Toán','classes'=>['6A'],'teacher'=>'Nguyễn An','fixed_day'=>0],['id'=>'missing-2','activity_id'=>'missing-2','subject'=>'Tiếng Anh','classes'=>['7A'],'teacher'=>'Vũ Lan','fixed_day'=>0]];
 $classStats['6A']['total']=31;$classStats['6A']['missing']=1;$classStats['7A']['total']=31;$classStats['7A']['missing']=1;
 $data=['_workspace_id'=>'synthetic','_workspace'=>['name'=>'Tuần 16 · Bản làm việc','week_key'=>'16'],'settings'=>['days'=>[2,3,4,5,6,7],'morning_periods'=>5,'afternoon_periods'=>4],'groups'=>[],'blocked'=>[],'class_blocked'=>[],'scope_blocks'=>[],'special_slots'=>[],'subject_limit_exceptions'=>[]];
