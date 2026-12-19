@@ -7,6 +7,8 @@ $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
 if($_SERVER['REQUEST_METHOD']!=='GET'){http_response_code(405);exit('Read-only fixture');}
 if($path==='/state'){header('Content-Type: application/json');echo json_encode(['sha256'=>hash_file('sha256',$fixture.'/state.json')]);exit;}
 $assetPaths=[
+ '/assets/timetable-constraints-bulk.js'=>$root.'/assets/timetable-constraints-bulk.js',
+ '/assets/timetable-publish-review.js'=>$root.'/assets/timetable-publish-review.js',
  '/assets/timetable-workbench.css'=>$root.'/assets/timetable-workbench.css',
  '/assets/timetable-workbench.js'=>$root.'/assets/timetable-workbench.js',
  '/assets/timetable-editor-ai.js'=>$root.'/assets/timetable-editor-ai.js',
@@ -23,6 +25,11 @@ if(isset($assetPaths[$path])){
 }
 function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 function show_flash(){}
+function ttb_slot_key($day,$session,$period){return $day.'|'.$session.'|'.$period;}
+function ttb_apply_lesson_rules($activities,$data){return $activities;}
+function ttb_activities($assignments,$groups){return [];}
+function tlc_bulk_items($data){return [];}
+
 function ttb_class_grade($v){preg_match('/\d+/',$v,$m);return $m[0]??'';}
 function ttb_subject_double_gaps($entries,$classes){return [];}
 function ttb_subject_limits($data,$subject){return ['daily'=>2,'session'=>1];}
@@ -51,7 +58,19 @@ $diag=['total'=>422,'placed'=>420,'unplaced'=>2,'free_class_slots'=>336,'empty_c
 $manualMode=false;$manualOpenSessions=[];$manualPool=[];$activityRules=[];$replacementPool=[];$quickUnplaced=$unplaced;$quickGrades=['6','7','8','9','10','11','12'];$classTeachers=$teachers;
 $constraintErrors=[];$duplicateRows=[];$gapRows=[];$gdpEditorRows=[];$gdpEditorWarnings=[];$gdpEditorError='';
 $_SESSION=[];
-if($path==='/tkb_xep.php'){
+if($path==='/tkb_constraints.php'){
+ $workspaceId='synthetic';$panel=(string)($_GET['panel']??'summary');
+ $days=[2,3,4,5,6,7];$grades=['6','7','8','9','10','11','12'];
+ $type='teacher';$target=$teachers[0];$scope='school';$scopeValue='';$scopeValues=[''];$busyKeys=[];$scopeKeys=[];
+ $s=$data['settings']+['max_teacher_daily'=>5,'max_teacher_days'=>5,'max_teacher_consecutive'=>4,'max_teacher_gaps'=>1,'max_subject_class_daily'=>2,'max_subject_class_session'=>1,'max_class_daily'=>9,'attempts'=>10,'run_seconds'=>10];
+ $data+=['fixed_lessons'=>[],'double_lessons'=>[],'subject_rules'=>[],'rooms'=>[],'room_assignments'=>[]];
+ $source=file_get_contents($root.'/tkb_constraints.php');$view=substr($source,strpos($source,'function ttc_day_label('));
+}elseif($path==='/tkb_publish.php'){
+ $weeks=[['key'=>'16','label'=>'Tuần 16','start'=>'2026-12-14']];$published=[];
+ $selectedKey='16';$selectedWeek=$weeks[0];$valid=false;$hasExisting=true;$reviewError='';
+ $review=['token'=>'synthetic-review-token','rows'=>[['class'=>'6A','ppct_period'=>16,'day'=>2,'session'=>'Sáng','period'=>1,'expected'=>'Nguyễn An','actual'=>'Trần Bình','key'=>'synthetic-gdp']]];
+ $source=file_get_contents($root.'/tkb_publish.php');$view=substr($source,strpos($source,'?><!doctype html>'));
+}elseif($path==='/tkb_xep.php'){
  define('BASE_URL','/chuyenmon/');$tab='versions';$workspaceId='synthetic';$workspaceMeta=$data['_workspace'];
  $workspaces=[['id'=>'synthetic','name'=>'Tuần 16 · Bản làm việc','week_key'=>'16']];
  $data['enabled']=true;$data['plans']=$plan?[$plan]:[];$data['active_plan']=$plan['id']??'';$activePlan=$plan;
@@ -66,3 +85,4 @@ $view=str_replace([
  'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css'
 ],['/vendor/bootstrap.css','/vendor/bootstrap.js','/vendor/icons.css'],$view);
 eval($view);
+
