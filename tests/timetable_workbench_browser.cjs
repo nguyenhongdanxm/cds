@@ -37,7 +37,14 @@ const assert = require('node:assert/strict');
       return {rail:rect('#editorSteps'), grid:rect('.class-editor-card'), side:rect('.side')};
     });
     assert.ok(regions.rail.x < regions.grid.x && regions.grid.x < regions.side.x, 'Workflow rail, board and AI tools form three columns');
-    assert.ok(regions.grid.width > 700 && regions.side.width >= 300, JSON.stringify(regions));
+    assert.ok(regions.grid.width > 500 && regions.side.width >= 300, JSON.stringify(regions));
+    assert.equal(await page.locator('#workbenchDensity').inputValue(),'compact');
+    const compactRow = await page.locator('.class-editor-card tbody tr').first().evaluate(node=>node.getBoundingClientRect().height);
+    assert.ok(compactRow < 58, 'Compact mode reduces row height, including locked lessons: '+compactRow);
+    await page.locator('#workbenchCompareToggle').click();
+    assert.equal(await page.locator('.teacher-preview-card').isVisible(),false);
+    await page.locator('#workbenchCompareToggle').click();
+    assert.equal(await page.locator('.teacher-preview-card').isVisible(),true);
     await page.locator('#workbenchAiToggle').click();
     assert.equal(await page.locator('#sideAi').isVisible(), true);
     await page.getByRole('button', {name: 'Kiểm tra lịch', exact: true}).click();
@@ -55,6 +62,19 @@ const assert = require('node:assert/strict');
     await page.locator('#workbenchAiToggle').click();
     assert.equal(await page.locator('.side').isVisible(), true);
     assert.deepEqual(await forms(), originalForms, 'Display controls preserve all existing form actions, CSRF and preview/apply tokens');
+    await page.locator('#workbenchDensity').selectOption('compact');
+    await page.getByRole('button', {name:'Công cụ',exact:true}).click();
+    await page.setViewportSize({width:1366,height:768});
+    await page.waitForFunction(()=>document.querySelector('.schedule-area').classList.contains('wb-compare-beside'));
+    const fit = await page.evaluate(()=>{
+      const a=document.querySelector('.class-editor-card').getBoundingClientRect(),b=document.querySelector('.teacher-preview-card').getBoundingClientRect();
+      const board=document.querySelector('.class-editor-card .matrix-scroll');
+      return {sameRow:Math.abs(a.top-b.top)<3, beside:b.left>=a.right, bottom:Math.max(a.bottom,b.bottom),overflow:board.scrollHeight-board.clientHeight};
+    });
+    assert.ok(fit.sameRow && fit.beside && fit.bottom <= 768 && fit.overflow < 4,JSON.stringify(fit));
+    await page.screenshot({path:path.join(artifactDir,'desktop-1366-compact.png'),fullPage:true});
+    await page.setViewportSize({width:1600,height:1000});
+    await page.locator('#workbenchAiToggle').click();
     await page.screenshot({path:path.join(artifactDir,'desktop.png'),fullPage:true});
     await page.locator('#focusToggle').click();
     assert.equal(await page.locator('.app').evaluate(node => node.classList.contains('focus-mode')), true);
@@ -83,6 +103,30 @@ const assert = require('node:assert/strict');
     await page.screenshot({path:path.join(artifactDir,'workspace-home.png'),fullPage:true});
     await page.setViewportSize({width:390,height:844});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2),'Workspace home fits a narrow viewport');
+    for (const route of ['tkb_constraints.php','tkb_publish.php']) {
+      await page.setViewportSize({width:1600,height:900});
+      await page.goto(base+'/'+route);
+      assert.equal(await page.locator('.wb-flow-layout>.steps').count(),1);
+      assert.equal(await page.locator('.wb-flow-content').count(),1);
+      assert.equal(await page.locator('.steps>a.active').count(),1);
+      assert.equal(await page.locator('body').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(241, 245, 245)');
+      if(route==='tkb_constraints.php') {
+        const before = await forms();
+        for(const name of ['teacher','availability','schooldays','lesson','subject','class','room','summary']) {
+          await page.locator('[data-panel="'+name+'"]').click();
+          assert.equal(await page.locator('[data-content="'+name+'"]').isVisible(),true,name);
+        }
+        assert.deepEqual(await forms(),before,'Constraint navigation preserves hidden fields and form actions');
+      } else {
+        assert.equal(await page.locator('#publishButton').isDisabled(),true,'GDĐP acknowledgements still required');
+        assert.equal(await page.locator('[name="confirm_publish"]').isChecked(),false);
+        assert.equal(await page.locator('[name="gdp_review_token"]').inputValue(),'synthetic-review-token');
+      }
+      await page.screenshot({path:path.join(artifactDir,route.replace('.php','')+'.png'),fullPage:true});
+      await page.setViewportSize({width:390,height:844});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+' fits mobile');
+      await page.screenshot({path:path.join(artifactDir,route.replace('.php','')+'-mobile.png'),fullPage:true});
+    }
     const after = await (await fetch(base + '/state')).json();
     assert.deepEqual(after,initial,'Synthetic school-data hash is unchanged after all viewing/display interactions');
     assert.deepEqual(posts,[],'Opening, navigation, search, density and AI panel generate zero POSTs');
@@ -99,3 +143,4 @@ const assert = require('node:assert/strict');
     fs.rmSync(dir,{recursive:true,force:true});
   }
 })().catch(error=>{console.error(error);process.exit(1);});
+
