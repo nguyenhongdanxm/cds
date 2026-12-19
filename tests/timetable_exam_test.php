@@ -35,5 +35,7 @@ $spread=$on;foreach($spread['plans'][0]['entries']as$i=>&$e)$e['day']=2+$i;unset
 check(!$ed['exam_sessions'],'Unrelated workspace untouched');
 // Actual scheduler can place three fixed exam lessons at the same hour, with subject/class counts unchanged.
 $gen=$on;foreach($acts as$a)$gen['fixed_lessons'][$a['id']]=['day'=>2,'session'=>'Sáng','period'=>1];
+if(!defined('PCCM_DATA_PATH'))define('PCCM_DATA_PATH',sys_get_temp_dir().'/cds-exam-fixture-no-pccm');
+if(!function_exists('load_json')){function load_json($file,$default=[]){return $default;}}
 $generated=ttb_generate($gen,$ea);check(count($generated['entries'])===3&&!$generated['unplaced']&&!$generated['errors'],'Generator supports simultaneous exam periods');
 echo "PASS exams: scoped teacher exception, three-way conflicts, class/room/busy/fixed protection, consecutive periods, input/stale/CSRF, safe disable, no lesson mutation and actual generator\n";
