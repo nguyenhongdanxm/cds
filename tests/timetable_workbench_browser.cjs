@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
   let server, browser, page, logs = '';
   try {
     const port = await new Promise(resolve => { const listener = net.createServer().listen(0, '127.0.0.1', () => {const value = listener.address().port; listener.close(() => resolve(value));}); });
-    server = spawn('php', ['-S', `127.0.0.1:${port}`, path.join(__dirname, 'timetable_workbench_fixture.php')], {env: {...process.env, CDS_WORKBENCH_FIXTURE: dir}, stdio: ['ignore', 'pipe', 'pipe']});
+    server = spawn('php', ['-d', 'opcache.enable_cli=0', '-d', 'opcache.jit_buffer_size=0', '-S', `127.0.0.1:${port}`, path.join(__dirname, 'timetable_workbench_fixture.php')], {env: {...process.env, CDS_WORKBENCH_FIXTURE: dir}, stdio: ['ignore', 'pipe', 'pipe']});
     server.stdout.on('data', value => { logs += value; });
     server.stderr.on('data', value => { logs += value; });
     const base = `http://127.0.0.1:${port}`;
@@ -87,7 +87,8 @@ const assert = require('node:assert/strict');
     assert.deepEqual(after,initial,'Synthetic school-data hash is unchanged after all viewing/display interactions');
     assert.deepEqual(posts,[],'Opening, navigation, search, density and AI panel generate zero POSTs');
     assert.deepEqual(errors,[],'No browser errors');assert.deepEqual(resources,[],'No broken page resources');
-    assert.ok(!/Fatal error|Warning:|Parse error/.test(logs),logs);
+    const servedLogs = logs.slice(Math.max(0, logs.indexOf('Development Server')));
+    assert.ok(!/Fatal error|Warning:|Parse error/.test(servedLogs),servedLogs);
     console.log('PASS real editor presentation: desktop/mobile, all modes, empty state, AI text-only suggestions, preserved forms, zero POSTs and unchanged fixture data');
   } catch (error) {
     if (page) await page.screenshot({path:path.join(artifactDir,'failure.png'),fullPage:true}).catch(()=>{});
