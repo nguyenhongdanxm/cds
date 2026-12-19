@@ -47,6 +47,7 @@ foreach($classes as$ci=>$cn){
  $classStats[$cn]=['total'=>30,'placed'=>30,'missing'=>0];
  for($d=2;$d<=7;$d++)for($p=1;$p<=5;$p++){
   $subject=$subjects[($d*3+$p+$ci)%count($subjects)];$tn=$teachers[($d+$p+$ci)%count($teachers)];
+  $assignments[]=['id'=>$cn.'-'.$d.'-'.$p,'class'=>$cn,'teacher'=>$tn,'subject'=>$subject,'periods'=>1];
   $entries[]=['id'=>$cn.'-'.$d.'-'.$p,'activity_id'=>$cn.'-'.$d.'-'.$p,'day'=>$d,'session'=>'Sáng','period'=>$p,'subject'=>$subject,'classes'=>[$cn],'teacher'=>$tn,'locked'=>$p===1&&$d===2,'fixed_day'=>0,'fixed_session'=>'','fixed_period'=>0];
  }
 }
@@ -59,6 +60,15 @@ if(isset($_GET['empty'])){$plan=null;$entries=[];}
 $diag=['total'=>422,'placed'=>420,'unplaced'=>2,'free_class_slots'=>336,'empty_classes'=>[],'missing_class'=>['6A'=>1,'7A'=>1],'missing_subject'=>['Toán'=>1,'Tiếng Anh'=>1],'missing_teacher'=>['Nguyễn An'=>1,'Vũ Lan'=>1],'bottlenecks'=>['Cần đối chiếu ô trống'=>2]];
 $manualMode=false;$manualOpenSessions=[];$manualPool=[];$activityRules=[];$replacementPool=[];$quickUnplaced=$unplaced;$quickGrades=['6','7','8','9','10','11','12'];$classTeachers=$teachers;
 $constraintErrors=[];$duplicateRows=[];$gapRows=[];$gdpEditorRows=[];$gdpEditorWarnings=[];$gdpEditorError='';
+if(isset($_GET['exam'])){
+ $entries=array_values(array_filter($entries,fn($e)=>in_array($e['classes'][0],['6A','6B'],true)));
+ foreach($entries as&$entry){
+  if($entry['activity_id']==='6B-2-1'){$entry['day']=7;$entry['session']='Chiều';$entry['period']=4;}
+  if(in_array($entry['activity_id'],['6A-2-1','6B-2-2'],true)){$entry['subject']='Hóa học';$entry['teacher']='Hoàng Dũng';$entry['locked']=false;}
+ }unset($entry);
+ $plan['entries']=$entries;
+ $data['exam_sessions']=[['id'=>str_repeat('a',64),'enabled'=>true,'subject'=>'Hóa học','day'=>2,'session'=>'Sáng','period_from'=>1,'period_to'=>2,'classes'=>['6A','6B']]];
+}
 $_SESSION=[];
 if($path==='/tkb_constraints.php'){
  $workspaceId='synthetic';$panel=(string)($_GET['panel']??'summary');
