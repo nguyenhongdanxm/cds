@@ -16,15 +16,15 @@ function ttb_ai_busy_reason(array $data,array $entry,string $key): string {
     }
     return '';
 }
-function ttb_ai_collision_details(array $entries): array {
+function ttb_ai_collision_details(array $entries,array $data=[]): array {
     $teachers=[];$classes=[];$errors=[];
     foreach($entries as $entry){
         $slot=ttb_slot_key((int)$entry['day'],(string)$entry['session'],(int)$entry['period']);
         $label=$entry['subject'].' lớp '.implode('+',(array)$entry['classes']);
         $teacherKey=$entry['teacher'].'|'.$slot;
-        if(isset($teachers[$teacherKey])&&$teachers[$teacherKey]['id']!==$entry['activity_id'])
-            $errors[]='Trùng lịch dạy '.$entry['teacher'].' tại '.ttb_ai_slot_text($entry).': '.$teachers[$teacherKey]['label'].' và '.$label.' (hai tiết cùng giờ, không phải ràng buộc bận).';
-        $teachers[$teacherKey]=['id'=>$entry['activity_id'],'label'=>$label];
+        foreach($teachers[$teacherKey]??[]as $other)if($other['entry']['activity_id']!==$entry['activity_id']&&!ttb_exam_overlap_allowed($data,$entry,$other['entry']))
+            $errors[]='Trùng lịch dạy '.$entry['teacher'].' tại '.ttb_ai_slot_text($entry).': '.$other['label'].' và '.$label.' (hai tiết cùng giờ, không phải ràng buộc bận).';
+        $teachers[$teacherKey][]=['entry'=>$entry,'label'=>$label];
         foreach((array)$entry['classes']as $class){
             $classKey=$class.'|'.$slot;
             if(isset($classes[$classKey])&&$classes[$classKey]['id']!==$entry['activity_id'])
@@ -53,7 +53,7 @@ function ttb_ai_errors(array $data,array $assignments,array $plan): array {
     }
     foreach((array)($plan['unplaced']??[])as $entry){$id=(string)($entry['id']??'');if(isset($seen[$id]))$errors[]='Tiết vừa được xếp vừa nằm trong danh sách chưa xếp: '.$id;$seen[$id]=true;}
     foreach($activities as $a)if(!isset($seen[$a['id']]))$errors[]='Thiếu tiết trong phương án: '.$a['subject'].' · '.implode('+',$a['classes']).' · '.$a['teacher'];
-    return array_values(array_unique(array_merge($errors,array_values(array_filter(ttb_validate_entries($entries,$activities),fn($message)=>!str_starts_with($message,'Trùng giáo viên ')&&!str_starts_with($message,'Trùng lớp '))),ttb_ai_collision_details($entries),ttb_subject_constraint_errors($data,$entries),ttb_room_conflicts($entries,$data))));
+    return array_values(array_unique(array_merge($errors,array_values(array_filter(ttb_validate_entries($entries,$activities,$data),fn($message)=>!str_starts_with($message,'Trùng giáo viên ')&&!str_starts_with($message,'Trùng lớp '))),ttb_ai_collision_details($entries,$data),ttb_subject_constraint_errors($data,$entries),ttb_room_conflicts($entries,$data))));
 }
 function ttb_ai_transition_errors(array $before,array $after): array {
     $inventory=static function(array $plan):array{$ids=[];foreach($plan['entries']??[]as $e)$ids[]=(string)($e['activity_id']??'');foreach($plan['unplaced']??[]as $e)$ids[]=(string)($e['id']??'');sort($ids,SORT_STRING);return $ids;};
@@ -87,7 +87,7 @@ function ttb_ai_candidates(array $data,array $assignments,array $plan,string $se
             $copy['entries'][$target['index']]=$moved;
             // Đổi chỗ khi có đúng một tiết cản của lớp/giáo viên/phòng.
             $blockers=[];foreach($plan['entries'] as $j=>$other){if($j===$target['index']||ttb_ai_slot_text($other)!==ttb_ai_slot_text($slot))continue;
-                $room=ttb_entry_room($data,$entry);if($other['teacher']===$entry['teacher']||array_intersect($other['classes'],$entry['classes'])||($room!==''&&$room===ttb_entry_room($data,$other)))$blockers[]=$j;}
+                $room=ttb_entry_room($data,$entry);if(($other['teacher']===$entry['teacher']&&!ttb_exam_overlap_allowed($data,$moved,$other))||array_intersect($other['classes'],$entry['classes'])||($room!==''&&$room===ttb_entry_room($data,$other)))$blockers[]=$j;}
             if(count($blockers)>1)continue;
             if($blockers){$j=$blockers[0];if(!empty($plan['entries'][$j]['locked']))continue;$copy['entries'][$j]['day']=$entry['day'];$copy['entries'][$j]['session']=$entry['session'];$copy['entries'][$j]['period']=$entry['period'];}
         }
@@ -99,4 +99,3 @@ function ttb_ai_candidates(array $data,array $assignments,array $plan,string $se
     }
     usort($result,fn($a,$b)=>$a['score']<=>$b['score']);return array_slice($result,0,6);
 }
-
