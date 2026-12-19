@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'tkb_editor.php'
+      - 'tkb_exam.php'
+      - 'tests/timetable_exam*'
       - 'tkb_xep.php'
       - 'tkb_constraints.php'
       - 'tkb_publish.php'
@@ -29,6 +31,9 @@ jobs:
         run: |
           node tests/timetable_workbench_safety_test.cjs
           php -l tkb_editor.php
+          php -l tkb_exam.php
+          php -l includes/timetable_exam_config.php
+          php -l includes/timetable_exam_panel.php
           php -l tkb_xep.php
           php -l tkb_constraints.php
           php -l tkb_publish.php
@@ -37,7 +42,8 @@ jobs:
           node --check assets/timetable-workbench.js
           node --check assets/timetable-editor-controls.js
           php -l includes/timetable_editor_assist.php
-          php tests/timetable_editor_ai_test.php
+          php tests/timetable_exam_test.php
+          node tests/timetable_exam_ui_test.cjs
           node tests/timetable_editor_ai_ui_test.cjs
       - run: npm install --no-save --package-lock=false playwright bootstrap@5.3.3 bootstrap-icons@1.11.3
       - run: npx playwright install --with-deps chromium
