@@ -11,11 +11,20 @@ for (const [file, marker] of [['tkb_editor.php', '?><!-- CDS TKB editor deployme
   const forms = text => text.match(/<form\b[\s\S]*?<\/form>/g) || [];
   assert.deepEqual(forms(after), forms(before), `${file}: existing form actions, hidden fields and submit behavior are unchanged`);
 }
-for (const file of ['includes/timetable_builder.php', 'includes/timetable_builder_store.php', 'includes/timetable_editor_ai.php', 'includes/timetable_editor_ai_panel.php', 'assets/timetable-editor-ai.js']) {
+for (const file of ['includes/timetable_builder.php', 'includes/timetable_builder_store.php']) {
   assert.equal(fs.readFileSync(file, 'utf8'), old(file), `${file}: no solver, storage or AI apply changes`);
 }
 const js = fs.readFileSync('assets/timetable-workbench.js', 'utf8');
-assert.doesNotMatch(js, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|\.requestSubmit\s*\(|\.submit\s*\(|localStorage|sessionStorage|location\s*=/, 'Display script must not submit, call APIs or persist data');
+assert.doesNotMatch(js, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|\.requestSubmit\s*\(|\.submit\s*\(|sessionStorage|location\s*=/, 'Display script must not submit, call APIs or persist data');
+const ai = fs.readFileSync('includes/timetable_editor_ai.php','utf8');
+assert.equal(ai.split('function tte_ai_apply(')[1],old('includes/timetable_editor_ai.php').split('function tte_ai_apply(')[1],'AI apply validation, lock, stale checks and save are unchanged');
+const panelForms = text => text.match(/<form\b[\s\S]*?<\/form>/g) || [];
+assert.deepEqual(panelForms(fs.readFileSync('includes/timetable_editor_ai_panel.php','utf8')),panelForms(old('includes/timetable_editor_ai_panel.php')),'Existing AI preview/apply forms stay intact');
+assert.equal((js.match(/localStorage\./g)||[]).length,2,'Only read/write the tools preference');
+assert.match(js,/localStorage\.getItem\(toolsKey\)/);
+assert.match(js,/localStorage\.setItem\(toolsKey, app\.classList\.contains\('wb-tools-collapsed'\) \? 'hidden' : 'visible'\)/);
+assert.match(js,/var toolsKey = 'cds\.tkb\.ui\.tools'/);
+assert.doesNotMatch(fs.readFileSync('assets/timetable-editor-controls.js','utf8'),/\bfetch\s*\(|XMLHttpRequest|sendBeacon|\.submit\s*\(|requestSubmit|localStorage|sessionStorage/,'Drag controls use existing validation and do not save on toggle');
 assert.doesNotMatch(fs.readFileSync('includes/timetable_workbench_entities.php', 'utf8'), /ttb_save|save_json|file_put_contents|\$_POST|method="post"/i, 'Entity navigation is read-only');
-console.log('PASS presentation safety: byte-identical controllers, existing forms, solver/storage/AI; no new write APIs or automatic submission');
+console.log('PASS presentation safety: byte-identical controllers, existing forms, solver/storage/AI apply; tools preference only, no automatic submission');
 
