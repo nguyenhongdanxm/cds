@@ -13,7 +13,7 @@
 .ttb-workbench .wb-rail-caption{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:#92b1b5;font-weight:700;margin:0 8px 10px}
 .ttb-workbench .wb-entity-list{border-top:1px solid #ffffff19;margin-top:12px;padding-top:16px;min-height:0;display:flex;flex-direction:column;gap:3px}
 .ttb-workbench .wb-entity-items{overflow:auto;min-height:80px;flex:1;scrollbar-width:thin;scrollbar-color:#53767b transparent}
-.ttb-workbench .wb-entity-items a{display:flex!important;justify-content:space-between;align-items:center;gap:6px;font-weight:650!important;font-size:13px!important;white-space:normal!important;margin-bottom:2px;padding:10px 12px!important}
+.ttb-workbench .wb-entity-items a{display:flex!important;justify-content:space-between;align-items:center;gap:6px;font-weight:650!important;font-size:13px!important;white-space:normal!important;margin-bottom:2px;padding:10px 12px!important;color:#c6dadb;text-decoration:none}
 .ttb-workbench .wb-entity-items a span{overflow-wrap:anywhere}
 .ttb-workbench .wb-entity-items small{color:#9ab9bd;font-size:11px;white-space:nowrap;font-weight:500}
 .ttb-workbench .wb-entity-items a[aria-current=page]{background:#255158!important;color:#fff!important;box-shadow:inset 3px 0 var(--wb-gold)}
@@ -39,7 +39,8 @@
 .ttb-workbench .wb-ai-context{display:flex;align-items:center;gap:7px;border:1px solid #cce1df;background:#eff8f6;color:#3b6865;border-radius:8px;padding:8px 10px;font-size:11px;margin-bottom:12px}
 .ttb-editor-workbench .app{height:100dvh;min-height:0;padding:0;gap:0;display:grid;grid-template-columns:204px minmax(0,1fr);grid-template-rows:66px auto minmax(0,1fr)}
 .ttb-editor-workbench .topbar{grid-column:1/-1;grid-row:1;height:66px;border-radius:0;background:var(--wb-deep);padding:8px 19px;gap:18px;z-index:30;border-bottom:1px solid #ffffff12}
-.ttb-editor-workbench .topbar>div:first-child{min-width:235px;max-width:390px}
+.ttb-editor-workbench .topbar>div:first-child{min-width:235px;max-width:390px;position:relative;padding-right:27px}
+.ttb-editor-workbench .topbar>div:first-child>button{position:absolute;right:0;top:1px}
 .ttb-editor-workbench .topbar h1{font-size:18px;letter-spacing:-.02em;white-space:nowrap}
 .ttb-editor-workbench .topbar small{display:block;max-width:390px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;margin-top:4px;color:#bbd2d4}
 .ttb-editor-workbench .wb-header-end{display:flex;align-items:center;gap:9px;margin-left:auto}
@@ -71,6 +72,7 @@
 .ttb-editor-workbench .schedule-area{padding:12px;gap:8px;scrollbar-width:thin;background:var(--wb-bg)}
 .ttb-editor-workbench .schedule-area>.toolbar{border-color:#d9e4e4;min-height:42px;border-radius:9px;gap:8px;flex-wrap:wrap}
 .ttb-editor-workbench .schedule-area>.toolbar form{flex-wrap:wrap}
+.ttb-editor-workbench .schedule-area>.toolbar .entity-select{width:180px;max-width:42%;min-width:110px;flex:0 1 180px}
 .ttb-editor-workbench .schedule-area>.toolbar form>span{font-size:11px!important}
 .ttb-editor-workbench .schedule-area>.toolbar .small{font-size:12px!important}
 .ttb-editor-workbench .schedule-area>.toolbar .form-select{font-size:13px}
