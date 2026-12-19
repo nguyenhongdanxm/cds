@@ -59,6 +59,47 @@ function cds_lb_datetime($value){$t=$value?strtotime((string)$value):false;retur
 function cds_lb_actual_status($status){return in_array((string)$status,['taught','substitute','makeup','online'],true);}
 function cds_lb_claims_ppct(array $row){return cds_lb_actual_status($row['status']??'')&&(int)($row['ppct_period']??0)>0&&trim((string)($row['signed_at']??''))!=='';}
 
+/** Read assessment classification from the saved curriculum, never the editable lesson title. */
+function cds_lb_ppct_curriculum_title(array $row, int $period): string {
+    $subject=(string)($row['subject']??'');
+    $class=(string)($row['class']??'');
+    $grade=preg_replace('/\\D+/','',(string)($row['grade']??$class));
+    if(function_exists('lb_curriculum_for')){
+        $curriculum=lb_curriculum_for($subject,$grade,$period,$class);
+        return (string)($curriculum['title']??'');
+    }
+    // Store-only callers do not load the lesson-book UI helpers.
+    $file=defined('LB_CURRICULUM_FILE')?LB_CURRICULUM_FILE:dirname(cds_lb_records_path()).'/lesson_book_curriculum.json';
+    $fallback='';
+    foreach((array)cds_json_load($file,[]) as $curriculum){
+        if(!is_array($curriculum)||(int)($curriculum['period']??0)!==$period
+            ||preg_replace('/\\D+/','',(string)($curriculum['grade']??''))!==$grade
+            ||cds_lb_subject_key($curriculum['subject']??'')!==cds_lb_subject_key($subject))continue;
+        $scope=(string)($curriculum['scope_type']??'school');
+        if($scope==='class'){
+            if(cds_lb_normalize($curriculum['scope_target']??'')===cds_lb_normalize($class))
+                return (string)($curriculum['title']??'');
+            continue;
+        }
+        if($scope==='grade'&&preg_replace('/\\D+/','',(string)($curriculum['scope_target']??''))!==$grade)continue;
+        $fallback=(string)($curriculum['title']??'');
+    }
+    return $fallback;
+}
+function cds_lb_ppct_is_assessment(array $row, int $period): bool {
+    return preg_match('/(?<!\\p{L})kiểm\\s+tra(?!\\p{L})/iu',cds_lb_ppct_curriculum_title($row,$period))===1;
+}
+/** First unsigned ordinary period; assessment periods may be signed independently. */
+function cds_lb_ppct_sequence_missing(array $row, array $signedPeriods): int {
+    $period=(int)($row['ppct_period']??0);
+    if($period<=1||cds_lb_ppct_is_assessment($row,$period))return 0;
+    for($previous=1;$previous<$period;$previous++){
+        if(isset($signedPeriods[$previous]))continue;
+        if(!cds_lb_ppct_is_assessment($row,$previous))return $previous;
+    }
+    return 0;
+}
+
 function cds_lb_upsert(PDO $pdo,array $row){
     $row=cds_lb_enrich($row);$slot=trim((string)($row['slot_id']??''));if($slot==='')throw new RuntimeException('Bản ghi Sổ đầu bài thiếu mã tiết.');
     $sql="INSERT INTO cds_lesson_book_records(slot_id,school_year_key,week_key,lesson_date,session_code,timetable_period,class_key,class_name,subject_key,subject_name,ppct_period,status_code,scheduled_teacher,actual_teacher,signed_at,source_updated_at,raw_json,imported_at)
@@ -113,7 +154,7 @@ function cds_lb_shadow_delete($slotId){
 
 function cds_lb_mutate_json($operation,$slotId,array $row=[]){
     $error='';$result=null;$ok=cds_json_update(cds_lb_records_path(),function($rows)use($operation,$slotId,$row,&$result,&$error){$rows=array_values(array_filter(is_array($rows)?$rows:[],'is_array'));$found=false;$next=[];foreach($rows as$current){if((string)($current['slot_id']??'')!==(string)$slotId){$next[]=$current;continue;}$found=true;$result=$current;if($operation==='delete')continue;$result=array_merge($current,$row);$next[]=$result;}if(!$found&&$operation==='upsert'){$result=$row;$next[]=$row;}if(!$found&&$operation!=='upsert')return false;
-        if($operation!=='delete'&&cds_lb_claims_ppct((array)$result)){$target=cds_lb_enrich($result);$period=(int)$target['ppct_period'];$prior=false;foreach($next as$current){if((string)($current['slot_id']??'')===(string)$slotId||!cds_lb_claims_ppct((array)$current))continue;$current=cds_lb_enrich($current);if($current['school_year_key']!==$target['school_year_key']||$current['class_key']!==$target['class_key']||$current['subject_key']!==$target['subject_key'])continue;$used=(int)($current['ppct_period']??0);if($used===$period){$error='Tiết PPCT '.$period.' đã được một tiết khác ký trước.';return false;}if($used===$period-1)$prior=true;}if($period>1&&!$prior){$error='Chưa có tiết PPCT '.($period-1).' đã ký trong cùng năm học, lớp và môn.';return false;}}
+        if($operation!=='delete'&&cds_lb_claims_ppct((array)$result)){$target=cds_lb_enrich($result);$period=(int)$target['ppct_period'];$signedPeriods=[];foreach($next as$current){if((string)($current['slot_id']??'')===(string)$slotId||!cds_lb_claims_ppct((array)$current))continue;$current=cds_lb_enrich($current);if($current['school_year_key']!==$target['school_year_key']||$current['class_key']!==$target['class_key']||$current['subject_key']!==$target['subject_key'])continue;$used=(int)($current['ppct_period']??0);if($used===$period){$error='Tiết PPCT '.$period.' đã được một tiết khác ký trước.';return false;}$signedPeriods[$used]=true;}$missing=cds_lb_ppct_sequence_missing($target,$signedPeriods);if($missing>0){$error='Chưa có tiết PPCT '.$missing.' đã ký trong cùng năm học, lớp và môn.';return false;}}
         return$next;},[]);
     if(!$ok)return['ok'=>false,'row'=>$result,'message'=>$error];$shadow=$operation==='delete'?cds_lb_shadow_delete($slotId):cds_lb_shadow_upsert((array)$result);if(!$shadow){$GLOBALS['cds_force_json_lb_read']=true;unset($GLOBALS['cds_lb_read_status']);}return['ok'=>true,'shadow_ok'=>$shadow,'row'=>$result];
 }
