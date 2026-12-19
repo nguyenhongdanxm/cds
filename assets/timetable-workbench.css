@@ -254,7 +254,7 @@
 .ttb-workbench .wb-drag-options label{display:block;white-space:normal;color:#36575d;font-size:12px}
 .ttb-workbench .wb-drag-options select{width:100%;max-width:none;margin-top:4px}
 .ttb-workbench .lesson.wb-drag-ready{cursor:grab;outline:1px dashed #6fa29b;outline-offset:-2px}
-@media(max-width:640px){.ttb-workbench .wb-drag-options{right:auto;left:0}}
+@media(max-width:640px){.ttb-workbench .wb-drag-options{position:fixed;right:12px;left:12px;top:120px;width:auto;max-height:calc(100dvh - 140px);overflow:auto}}
 
 .wb-tools-pref-hidden .ttb-editor-workbench .side{display:none}
 .wb-tools-pref-hidden .ttb-editor-workbench .workspace{grid-template-columns:minmax(0,1fr)}
