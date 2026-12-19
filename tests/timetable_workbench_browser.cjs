@@ -81,6 +81,7 @@ const assert = require('node:assert/strict');
     await locked.dispatchEvent('dragstart');
     assert.equal(await page.evaluate(()=>selected.activity_id),'6A-2-1');
     assert.ok(await page.locator('.class-editor-card td.move-no').count()>0,'Existing slot rules still mark forbidden positions');
+    await page.screenshot({path:path.join(artifactDir,'drag-scope.png'),fullPage:true});
     await page.locator('#editorDragDay').selectOption('3');
     assert.equal(await locked.getAttribute('draggable'),'false','Day filter limits sources');
     await page.locator('#editorFreeDrag').uncheck();
@@ -110,6 +111,10 @@ const assert = require('node:assert/strict');
     await page.locator('#workbenchSearch').fill('');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Wide schedule scrolls inside its panel, not the whole page');
     await page.screenshot({path:path.join(artifactDir,'mobile.png'),fullPage:true});
+    await page.locator('.wb-drag-controls>summary').click();
+    assert.ok(await page.locator('.wb-drag-options').evaluate(node=>{const r=node.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}),'Drag options fit mobile viewport');
+    await page.screenshot({path:path.join(artifactDir,'drag-mobile.png'),fullPage:true});
+    await page.locator('.wb-drag-controls>summary').click();
     await page.setViewportSize({width:1600,height:1000});
     for (const mode of ['teacher','classes','teachers','unplaced','diagnostics']) {
       await page.goto(base + '/tkb_editor.php?mode=' + mode);
