@@ -258,3 +258,8 @@
 
 .wb-tools-pref-hidden .ttb-editor-workbench .side{display:none}
 .wb-tools-pref-hidden .ttb-editor-workbench .workspace{grid-template-columns:minmax(0,1fr)}
+
+.ttb-editor-workbench .wb-exam-controls .wb-drag-options label{display:block!important;white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.ttb-editor-workbench .wb-exam-controls .wb-drag-options select{max-width:100%}
+.ttb-editor-workbench .wb-exam-controls .wb-drag-options form{display:grid;white-space:normal}
+@media(max-width:640px){.ttb-editor-workbench .wb-exam-controls .wb-drag-options{width:auto!important}}
