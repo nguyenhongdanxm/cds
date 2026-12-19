@@ -32,5 +32,5 @@ assert.match(js,/localStorage\.setItem\(toolsKey, app\.classList\.contains\('wb-
 assert.match(js,/var toolsKey = 'cds\.tkb\.ui\.tools'/);
 assert.doesNotMatch(fs.readFileSync('assets/timetable-editor-controls.js','utf8'),/\bfetch\s*\(|XMLHttpRequest|sendBeacon|\.submit\s*\(|requestSubmit|localStorage|sessionStorage/,'Drag controls use existing validation and do not save on toggle');
 assert.doesNotMatch(fs.readFileSync('includes/timetable_workbench_entities.php', 'utf8'), /ttb_save|save_json|file_put_contents|\$_POST|method="post"/i, 'Entity navigation is read-only');
-console.log('PASS presentation safety: byte-identical controllers, existing forms, solver/storage/AI apply; tools preference only, no automatic submission');
+console.log('PASS safety: preserved forms, storage/publication and AI apply; bounded exam changes, tools preference only and no automatic submission');
 
