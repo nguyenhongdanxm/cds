@@ -14,6 +14,8 @@ function lb_ppct_used_periods($c,$s,$id){return $GLOBALS['used']??[];}
 function lb_write($f,$rows){$GLOBALS['records']=$rows;return true;}
 function lb_audit($a,$b){}
 function lb_signature_meta(){return ['path'=>'signature.png','version'=>'v1'];}
+function lb_curriculum_for(...$args){return null;}
+load_functions(__DIR__.'/../includes/database_lesson_book.php',['cds_lb_ppct_curriculum_title','cds_lb_ppct_is_assessment','cds_lb_ppct_sequence_missing']);
 load_functions(__DIR__.'/../chuyenmon/includes/lesson_book_store.php',['lb_save_record','lb_commit_record','lb_sign','lb_sign_date_error']);
 try {
  file_put_contents($dir.'/active_version.json',json_encode(['id'=>'v1']));
