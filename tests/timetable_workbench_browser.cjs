@@ -150,6 +150,30 @@ const assert = require('node:assert/strict');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+' fits mobile');
       await page.screenshot({path:path.join(artifactDir,route.replace('.php','')+'-mobile.png'),fullPage:true});
     }
+    for (const type of ['danger','warning','success','info']) {
+      await page.setViewportSize({width:1366,height:768});
+      await page.goto(base+'/tkb_editor.php?notice='+type);
+      const toast=page.locator('#pccm-toast');
+      assert.equal(await toast.count(),1,'Render the real shared show_flash output');
+      const colors=await toast.evaluate(node=>{
+        const style=getComputedStyle(node), text=getComputedStyle(node.querySelector('.pccm-toast-msg')), close=getComputedStyle(node.querySelector('button'));
+        const rgb=s=>s.match(/[0-9.]+/g).map(Number);
+        const luminance=c=>c.slice(0,3).map(x=>{x/=255;return x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4);}).reduce((a,v,i)=>a+v*[0.2126,0.7152,0.0722][i],0);
+        const contrast=(a,b)=>{const x=luminance(rgb(a)),y=luminance(rgb(b));return(Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);};
+        const rect=node.getBoundingClientRect();
+        return {opacity:style.opacity,background:rgb(style.backgroundColor),textRatio:contrast(text.color,style.backgroundColor),closeRatio:contrast(close.color,close.backgroundColor),closeWidth:parseFloat(close.width),wrap:node.querySelector('.pccm-toast-msg').scrollWidth<=node.querySelector('.pccm-toast-msg').clientWidth+1,fits:rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight};
+      });
+      assert.equal(colors.opacity,'1',type);
+      assert.ok(colors.background.length===3||colors.background[3]===1,'Opaque notice background: '+type);
+      assert.ok(colors.textRatio>=4.5&&colors.closeRatio>=4.5,JSON.stringify(colors));
+      assert.ok(colors.closeWidth>=32&&colors.wrap&&colors.fits,JSON.stringify(colors));
+      await page.screenshot({path:path.join(artifactDir,'notice-'+type+'.png'),fullPage:true});
+      await page.setViewportSize({width:390,height:844});
+      assert.ok(await toast.evaluate(node=>{const r=node.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;}),'Notice fits mobile: '+type);
+      if(type==='danger')await page.screenshot({path:path.join(artifactDir,'notice-danger-mobile.png'),fullPage:true});
+      await toast.getByRole('button',{name:'Đóng',exact:true}).click();
+      assert.equal(await toast.count(),0,'Close button works: '+type);
+    }
     const after = await (await fetch(base + '/state')).json();
     assert.deepEqual(after,initial,'Synthetic school-data hash is unchanged after all viewing/display interactions');
     assert.deepEqual(posts,[],'Opening, navigation, search, density and AI panel generate zero POSTs');

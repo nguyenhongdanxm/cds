@@ -263,3 +263,17 @@
 .ttb-editor-workbench .wb-exam-controls .wb-drag-options select{max-width:100%}
 .ttb-editor-workbench .wb-exam-controls .wb-drag-options form{display:grid;white-space:normal}
 @media(max-width:640px){.ttb-editor-workbench .wb-exam-controls .wb-drag-options{width:auto!important}}
+
+/* Standalone flash styling: timetable pages do not load the Chuyen mon toast stylesheet. */
+.ttb-workbench .pccm-toast{--notice-bg:#eff6ff;--notice-fg:#123d66;--notice-line:#1d4ed8;position:fixed;inset:66px 16px auto auto;z-index:11000;display:grid;grid-template-columns:22px minmax(0,1fr) 34px;align-items:start;gap:10px;width:min(620px,calc(100vw - 32px));max-height:min(360px,50dvh);overflow:auto;padding:14px 12px 14px 16px;border:1px solid var(--notice-line);border-left:6px solid var(--notice-line);border-radius:10px;background:var(--notice-bg);color:var(--notice-fg);box-shadow:0 8px 30px #102a4338;font-size:14px;font-weight:650;line-height:1.55;opacity:1;transform:none;animation:none;pointer-events:auto}
+.ttb-workbench .pccm-toast-danger,.ttb-workbench .pccm-toast-error{--notice-bg:#fff1f2;--notice-fg:#7f1d1d;--notice-line:#be123c}
+.ttb-workbench .pccm-toast-warning{--notice-bg:#fff9db;--notice-fg:#713f12;--notice-line:#a16207}
+.ttb-workbench .pccm-toast-success{--notice-bg:#ecfdf3;--notice-fg:#14532d;--notice-line:#15803d}
+.ttb-workbench .pccm-toast-info{--notice-bg:#eff6ff;--notice-fg:#123d66;--notice-line:#1d4ed8}
+.ttb-workbench .pccm-toast-icon{color:inherit;font-size:20px;line-height:1.4}
+.ttb-workbench .pccm-toast-msg{min-width:0;color:inherit;overflow-wrap:anywhere;white-space:normal}
+.ttb-workbench .pccm-toast-close{position:static;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid currentColor;border-radius:7px;background:#fff;color:inherit;font-family:Arial,sans-serif;font-size:25px;font-weight:700;line-height:1;opacity:1;cursor:pointer}
+.ttb-workbench .pccm-toast-close:hover{background:var(--notice-fg);color:#fff}
+.ttb-workbench .pccm-toast-close:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.ttb-editor-workbench .flash-host:not(:empty){z-index:11000}
+@media(max-width:640px){.ttb-workbench .pccm-toast{inset:10px 10px auto;width:calc(100vw - 20px);max-height:45dvh;padding:12px 10px;gap:8px;font-size:13px}}
