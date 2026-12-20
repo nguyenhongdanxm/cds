@@ -24,6 +24,20 @@ function tte_exam_batch_activities(array $data,array $assignments,array $plan):a
 function tte_exam_batch_lesson(array $entry,bool $placed=true):string{
     return ($entry['subject']??'Môn chưa rõ').' · '.implode('+',(array)($entry['classes']??[])).' · '.($entry['teacher']??'').' · '.($placed?ttb_ai_slot_text($entry):'Chưa xếp');
 }
+function tte_exam_batch_slot_error(array $data,array $plan,array $activity,?array $placed,array $slot):string{
+    $where=ttb_ai_slot_text($slot);
+    if(!empty($placed['locked'])&&ttb_ai_slot_text($placed)!==$where)return 'Tiết đã khóa tại '.ttb_ai_slot_text($placed).', không thể chuyển sang '.$where;
+    $error=ttb_plan_slot_error($plan,(int)$slot['day'],$slot['session']);
+    if($error!=='')return $where.': '.$error;
+    $error=ttb_manual_slot_error($data,$activity,(int)$slot['day'],$slot['session'],(int)$slot['period']);
+    if($error==='')return '';
+    $busy=ttb_ai_busy_reason($data,$activity,ttb_slot_key((int)$slot['day'],$slot['session'],(int)$slot['period']));
+    if($busy!=='')return $busy;
+    if(str_contains($error,'cố định'))return $error.' Vị trí khai báo: Thứ '.($activity['fixed_day']??'').' · '.($activity['fixed_session']??'').' · tiết '.($activity['fixed_period']??'');
+    if($error==='Môn học không được xếp vào buổi này.')return 'Ràng buộc môn '.$activity['subject'].' chỉ cho buổi '.$activity['allowed_session'].', nhưng giờ kiểm tra là '.$where;
+    if(str_contains($error,'khoảng'))return $where.': '.$error.' Khoảng tiết của môn: '.($activity['allowed_period_from']?:1).'–'.($activity['allowed_period_to']?:'cuối buổi');
+    return $where.': '.$error;
+}
 function tte_exam_batch_validate(array $data,array $assignments,array $before,array $after,array $rule):array{
     if(ttb_ai_transition_errors($before,$after))throw new RuntimeException('Đề xuất làm thay đổi danh sách tiết hoặc tiết đã khóa.');
     $old=array_column($before['entries'],null,'activity_id');$pending=array_column($before['unplaced'],null,'id');$seen=[];
@@ -61,18 +75,21 @@ function tte_exam_batch_preview(array $post,array $data,array $assignments,strin
     foreach($units as&$ids)usort($ids,fn($a,$b)=>($activities[$a]['pair_order']??0)<=>($activities[$b]['pair_order']??0));unset($ids);
     // Identity is preserved verbatim; canonical rules are used only to test positions.
     $move=static function(string $id,array $slot)use($sources):array{return array_merge($sources[$id],['activity_id'=>$id,'day'=>(int)$slot['day'],'session'=>$slot['session'],'period'=>(int)$slot['period']]);};
-    $canMove=static function(string $id,array $slot)use($placed,$activities,$data,$plan):bool{
-        if(!empty($placed[$id]['locked'])&&ttb_ai_slot_text($placed[$id])!==ttb_ai_slot_text($slot))return false;
-        return ttb_plan_slot_error($plan,(int)$slot['day'],$slot['session'])===''&&ttb_manual_slot_error($data,$activities[$id],(int)$slot['day'],$slot['session'],(int)$slot['period'])==='';
-    };
+    $slotError=static fn(string $id,array $slot):string=>tte_exam_batch_slot_error($data,$plan,$activities[$id],$placed[$id]??null,$slot);
+    $canMove=static fn(string $id,array $slot):bool=>$slotError($id,$slot)==='';
     $deadline=microtime(true)+6;$nodes=0;$attempts=0;$lastReason='';
     $tick=static function()use(&$nodes,$deadline):void{if(++$nodes>15000||microtime(true)>$deadline)throw new RuntimeException('Chưa tìm được cách xếp trong thời gian giới hạn. Hãy giải phóng thêm ô hoặc thu hẹp số lớp rồi xem trước lại; lịch chưa thay đổi.');};
     $choices=[];
     foreach($rule['classes']as$class){
-        $available=[];
+        $available=[];$excluded=[];
         foreach($units as$key=>$ids){
-            if(count($ids)>2||(!empty($activities[$ids[0]]['pair_id'])&&count($ids)!==2))continue;
-            foreach($ids as$id)if($activities[$id]['subject']!==$rule['subject']||$activities[$id]['classes']!==[$class])continue 2;
+            $first=$activities[$ids[0]];
+            if($first['subject']!==$rule['subject']||!in_array($class,$first['classes'],true))continue;
+            if(count($ids)>2||(!empty($first['pair_id'])&&count($ids)!==2)){$excluded['pair']='Cặp tiết chưa đủ trong phương án: '.$first['subject'].' · '.implode('+',$first['classes']);continue;}
+            foreach($ids as$id){
+                if($activities[$id]['subject']!==$rule['subject']||!in_array($class,$activities[$id]['classes'],true))continue 2;
+                if(array_diff($activities[$id]['classes'],$rule['classes'])){$excluded['group']='Tiết ghép có lớp ngoài phạm vi kiểm tra: '.implode('+',$activities[$id]['classes']).'. Hãy chọn đủ các lớp của tiết ghép';continue 2;}
+            }
             $available[$key]=$ids;
         }
         // Keep already correct lessons first, then use unplaced lessons before moving others.
@@ -80,22 +97,27 @@ function tte_exam_batch_preview(array $post,array $data,array $assignments,strin
             $rank=static function($ids)use($placed,$rule){$r=0;foreach($ids as$id)$r+=isset($placed[$id])?(ttb_exam_matches($rule,$placed[$id])?0:20):10;return $r;};
             return $rank($a)<=>$rank($b)?:strcmp(implode('|',$a),implode('|',$b));
         });
-        $options=[];
-        $pack=function(int $period,array $used,array $entries)use(&$pack,&$options,$available,$rule,$canMove,$move,$tick):void{
+        $options=[];$rejected=[];
+        $pack=function(int $period,array $used,array $entries)use(&$pack,&$options,&$rejected,$available,$rule,$slotError,$move,$tick):void{
             $tick();if(count($options)>=12)return;
             if($period>$rule['period_to']){$options[]=$entries;return;}
             foreach($available as$key=>$ids){
                 if(isset($used[$key])||$period+count($ids)-1>$rule['period_to'])continue;
-                $next=$entries;
-                foreach($ids as$i=>$id){$slot=['day'=>$rule['day'],'session'=>$rule['session'],'period'=>$period+$i];if(!$canMove($id,$slot))continue 2;$next[$id]=$move($id,$slot);}
-                $pack($period+count($ids),$used+[$key=>true],$next);
+                foreach(count($ids)===2?[$ids,array_reverse($ids)]:[$ids]as$order){
+                    $next=$entries;
+                    foreach($order as$i=>$id){$slot=['day'=>$rule['day'],'session'=>$rule['session'],'period'=>$period+$i];$error=$slotError($id,$slot);if($error!==''){$rejected[$error]=true;continue 2;}$next[$id]=$move($id,$slot);}
+                    $pack($period+count($ids),$used+[$key=>true],$next);
+                }
             }
         };
         $pack((int)$rule['period_from'],[],[]);
         if(!$options){
+            if($rejected)throw new RuntimeException('Lớp '.$class.' · '.$rule['subject'].': '.implode('; ',array_slice(array_keys($rejected),0,3)).'. Chưa đổi lịch.');
             $unresolved=[];foreach($sources as$id=>$source)if(!isset($activities[$id])&&($source['subject']??'')===$rule['subject']&&in_array($class,(array)($source['classes']??[]),true))$unresolved[]=tte_exam_batch_lesson($source,isset($placed[$id]));
             if($unresolved)throw new RuntimeException('Lớp '.$class.': chưa đủ tiết kiểm tra khớp phân công hiện tại. Đang giữ nguyên: '.implode('; ',array_slice($unresolved,0,3)).'. Hãy đối chiếu phân công và phương án; chưa đổi lịch.');
-            throw new RuntimeException('Lớp '.$class.': không đủ tiết độc lập phù hợp cho khoảng kiểm tra. Cặp 2 tiết phải được xếp cùng nhau; kiểm tra tiết khóa, cố định hoặc tiết ghép lớp.');
+            $count=array_sum(array_map('count',$available));$needed=$rule['period_to']-$rule['period_from']+1;
+            $detail=$excluded?implode('; ',$excluded):'Có '.$count.' tiết phù hợp để ghép thành khối '.$needed.' tiết liên tiếp; cặp 2 tiết phải được giữ đủ cả hai';
+            throw new RuntimeException('Lớp '.$class.' · '.$rule['subject'].': '.$detail.'. Hãy đối chiếu số tiết và khoảng kiểm tra; chưa đổi lịch.');
         }
         $choices[]=$options;
     }
@@ -141,7 +163,14 @@ function tte_exam_batch_preview(array $post,array $data,array $assignments,strin
     $combine=function(int $index,array $exam)use(&$combine,$choices,$solve,$tick,&$attempts):?array{
         $tick();if($attempts>=64)return null;
         if($index===count($choices)){$attempts++;return $solve($exam);}
-        foreach($choices[$index]as$option){$result=$combine($index+1,$exam+$option);if($result)return $result;}return null;
+        foreach($choices[$index]as$option){
+            // A grouped activity must be placed once, at the same position for every member class.
+            foreach($option as$id=>$entry)foreach($exam as$otherId=>$other){
+                $sameSlot=ttb_ai_slot_text($entry)===ttb_ai_slot_text($other);
+                if(($id===$otherId&&!$sameSlot)||($id!==$otherId&&$sameSlot&&array_intersect($entry['classes'],$other['classes'])))continue 3;
+            }
+            $result=$combine($index+1,$exam+$option);if($result)return $result;
+        }return null;
     };
     $candidate=$combine(0,[]);
     if(!$candidate)throw new RuntimeException(($lastReason?:'Chưa tìm được ô hợp lệ để chuyển các môn đang chiếm giờ kiểm tra.').' Hãy giải phóng ô hoặc điều chỉnh ràng buộc rồi xem trước lại; lịch chưa thay đổi.');

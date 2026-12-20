@@ -93,3 +93,43 @@ ob_start();require __DIR__.'/../includes/timetable_exam_panel.php';$html=ob_get_
 check(str_contains($html,'Giữ nguyên 3 tiết')&&str_contains($html,'&lt;script&gt;untrusted')&&!str_contains($html,'<script>untrusted'),'Preserved lesson notice is explicit and escaped');
 echo "PASS legacy batch: unrelated imported/GDĐP/pending rows preserved, one save/undo, unresolved target diagnosis, teacher/room collisions, changed identity and tampered candidate rejected\n";
 
+
+// Select already grouped activities once for all member classes, without splitting or cloning them.
+$grouped=$batchData;$grouped['groups']=[['id'=>'exam-group','assignment_ids'=>['examA','examB'],'teacher'=>'An','subject'=>'Ngữ văn','periods'=>2]];
+$groupActivities=ttb_apply_lesson_rules(ttb_activities($batchAssignments,$grouped['groups']),$grouped);
+$grouped['plans'][0]['entries']=array_values(array_filter($batchData['plans'][0]['entries'],fn($e)=>!str_starts_with($e['activity_id'],'examA_')));$grouped['plans'][0]['unplaced']=[];
+foreach($groupActivities as$a)if(($a['group_id']??'')==='exam-group')$grouped['plans'][0]['entries'][]=array_merge($a,['activity_id'=>$a['id'],'day'=>2,'session'=>'Sáng','period'=>(int)substr($a['id'],-1),'locked'=>false]);
+$GLOBALS['state']=$grouped;$gp=tte_exam_batch_preview(batchPost($grouped,$batchAssignments),$grouped,$batchAssignments,'csrf');
+check(count($gp['candidate']['entries'])===5&&!$gp['candidate']['unplaced'],'Grouped exam activities placed once, no duplication or loss');
+check(ttb_ai_errors($grouped,$batchAssignments,$gp['candidate'])===[],'Actual validators accept grouped exams and displaced other lessons');
+$gm=array_column($gp['candidate']['entries'],null,'activity_id');foreach([1,2]as$p)check($gm['exam-group_'.$p]['classes']===['9A','9B']&&$gm['exam-group_'.$p]['day']===5,'Group membership and exact exam time preserved');
+$groupPost=batchPost($grouped,$batchAssignments)+['preview_token'=>$gp['token']];$groupWrites=$GLOBALS['writes'];tte_exam_batch_apply($groupPost,$gp,'csrf');
+check($GLOBALS['writes']===$groupWrites+1,'Grouped exam applies once');$undo=$GLOBALS['state']['plans'][0];ttb_plan_undo($undo);check($undo['entries']===$grouped['plans'][0]['entries'],'Grouped undo restores exact original entries');
+$partialGroup=$grouped;$partialGroup['exam_sessions'][0]['classes']=['9A','8A'];
+try{tte_exam_batch_preview(batchPost($partialGroup,$batchAssignments),$partialGroup,$batchAssignments,'csrf');throw new LogicException('Expected partial group rejection');}catch(RuntimeException $e){check(str_contains($e->getMessage(),'Tiết ghép có lớp ngoài phạm vi')&&str_contains($e->getMessage(),'9A+9B'),'Partial group diagnosis names all required classes');}
+
+// Pair order is not a chronology constraint: the production validator accepts either orientation.
+$reverse=$batchData;foreach($reverse['plans'][0]['entries']as&$entry){
+ if(str_starts_with($entry['activity_id'],'examA_')){$entry['day']=5;$entry['period']=3-$entry['period'];$reverse['fixed_lessons'][$entry['activity_id']]=['day'=>5,'session'=>'Sáng','period'=>$entry['period']];}
+ if(str_starts_with($entry['activity_id'],'blocker_'))$entry['day']=3;
+}unset($entry);
+$GLOBALS['state']=$reverse;$rp=tte_exam_batch_preview(batchPost($reverse,$batchAssignments),$reverse,$batchAssignments,'csrf');$rm=array_column($rp['candidate']['entries'],null,'activity_id');
+check($rm['examA_1']['period']===2&&$rm['examA_2']['period']===1&&count($rp['changes'])===2,'Reversed fixed pair stays exactly in place while other class is scheduled');
+check(ttb_ai_errors($reverse,$batchAssignments,$rp['candidate'])===[],'Reversed pair obeys actual adjacency/fixed validators');
+
+// Report the real rejecting rule instead of saying every failure is a shortage of independent lessons.
+foreach(['session','range','teacher_busy','class_busy','school_closed','locked_exam','fixed_exam','manual_closed','period_count']as$case){$probe=$batchData;$expected='';
+ if($case==='session'){$probe['exam_sessions'][0]['session']='Chiều';$probe['subject_rules']['Ngữ văn']=['session'=>'Sáng'];$expected='chỉ cho buổi Sáng';}
+ if($case==='range'){$probe['subject_rules']['Ngữ văn']=['period_from'=>3,'period_to'=>4];$expected='Khoảng tiết của môn: 3–4';}
+ if($case==='teacher_busy'){$key='5|Sáng|1';$probe['blocked'][hash('sha256','An|'.$key)]=['key'=>$key];$expected='giáo viên bận đã lưu: An';}
+ if($case==='class_busy'){$key='5|Sáng|1';$probe['class_blocked'][hash('sha256','9A|'.$key)]=['key'=>$key];$expected='lớp bận đã lưu: 9A';}
+ if($case==='school_closed'){$probe['scope_blocks']=[['key'=>'5|Sáng|1','scope'=>'school','value'=>'']];$expected='toàn trường';}
+ if($case==='locked_exam'){$probe['plans'][0]['entries'][0]['locked']=true;$expected='Tiết đã khóa tại Thứ 2';}
+ if($case==='fixed_exam'){$probe['fixed_lessons']['examA_1']=['day'=>2,'session'=>'Sáng','period'=>1];$expected='Vị trí khai báo: Thứ 2';}
+ if($case==='manual_closed'){$probe['plans'][0]['manual_mode']=true;$probe['plans'][0]['manual_open_sessions']=['2|Sáng'];$expected='không học trong phương án thủ công';}
+ if($case==='period_count'){$probe['exam_sessions'][0]['period_to']=3;$expected='Có 2 tiết phù hợp';}
+ $stateBefore=$GLOBALS['state'];$writesBefore=$GLOBALS['writes'];
+ try{tte_exam_batch_preview(batchPost($probe,$batchAssignments),$probe,$batchAssignments,'csrf');throw new LogicException('Expected exact rule rejection '.$case);}catch(RuntimeException $e){check(str_contains($e->getMessage(),'Lớp 9A')&&str_contains($e->getMessage(),$expected),'Exact diagnosis '.$case.': '.$e->getMessage());}
+ check($GLOBALS['state']===$stateBefore&&$GLOBALS['writes']===$writesBefore,'Rule rejection never writes '.$case);
+}
+echo "PASS exam selection: grouped activities once per member class, no split/clone, grouped apply/undo, reversed fixed pairs and exact rule diagnostics\n";
