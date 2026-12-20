@@ -25,6 +25,7 @@ if(isset($assetPaths[$path])){
  header('Content-Type: '.$type);readfile($assetPaths[$path]);exit;
 }
 function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
 require_once __DIR__.'/support/load_functions.php';
 load_functions($root.'/chuyenmon/includes/functions.php',['show_flash']);
 function ttb_slot_key($day,$session,$period){return $day.'|'.$session.'|'.$period;}

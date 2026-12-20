@@ -182,6 +182,7 @@ const assert = require('node:assert/strict');
     assert.ok(!/Fatal error|Warning:|Parse error/.test(servedLogs),servedLogs);
     console.log('PASS real editor presentation: desktop/mobile, all modes, empty state, AI text-only suggestions, preserved forms, zero POSTs and unchanged fixture data');
   } catch (error) {
+    console.error(logs);
     if (page) await page.screenshot({path:path.join(artifactDir,'failure.png'),fullPage:true}).catch(()=>{});
     throw error;
   } finally {
