@@ -29,6 +29,8 @@ function tte_exam_batch_context(array $data,array $assignments,array $plan):arra
         $old=(string)($entry['assignment_id']??'');if($old===''||isset($grouped[$old])||!empty($entry['group_id'])||!preg_match('/^'.preg_quote($old,'/').'_([1-9][0-9]*)$/D',$id,$m))continue;
         $matches=$byBase[tte_exam_batch_base_assignment($old)]??[];if(count($matches)!==1)continue;
         $a=$matches[0];$target=(string)$a['id'].'_'.$m[1];
+        $oldOverride=(array)(($data['period_overrides']??[])[$old]??[]);
+        if(array_key_exists('periods',$oldOverride)&&(int)$m[1]>(int)round(max(0,(float)$oldOverride['periods'])))continue;
         if($target===$id||!isset($raw[$target])||isset($sources[$target])||!tte_exam_batch_same_assignment($entry,$raw[$target]))continue;
         $aliases[$id]=$target;$assignmentAliases[$id]=[$old,(string)$a['id']];$claims[$target][]=$id;
     }

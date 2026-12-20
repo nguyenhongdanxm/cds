@@ -177,6 +177,11 @@ foreach(['fixed_current','fixed_legacy','room_current','room_legacy']as$case){$p
 }
 $badPrefixPreview=$mp;foreach($badPrefixPreview['candidate']['entries']as&$entry)if($entry['activity_id']==='examB_2')$entry['period']=3;unset($entry);
 rejects(fn()=>tte_exam_batch_apply($manualApply,$badPrefixPreview,'csrf'),'Apply revalidates projected pair rules');
+foreach(['legacy','current']as$namespace){$probe=$manual;$as=$publishedAssignments;
+ if($namespace==='legacy')$probe['period_overrides']['examA']=['periods'=>0];else $as[0]['periods']=0;
+ $ctx=tte_exam_batch_context($probe,$as,$probe['plans'][0]);check(!isset($ctx['activities']['examA_1'])&&!isset($ctx['activities']['examA_2']),'Zero weekly load blocks aliases in '.$namespace.' namespace');
+ rejects(fn()=>tte_exam_batch_preview(batchPost($probe,$as),$probe,$as,'csrf'),'Zero weekly load '.$namespace);
+}
 echo "PASS manual published-prefix exams: exact lineage/ordinal/teacher/class, real manual-plan factory, untouched original IDs/settings, current inventory/pairs/fixed/rooms, closed-session diagnosis, atomic apply/undo, ambiguity and tamper guards\n";
 $data=$closedManual;$assignments=$publishedAssignments;$plan=$closedManual['plans'][0];$_SESSION=[];$csrf='csrf';$classes=['9A','9B','8A'];
 ob_start();require __DIR__.'/../includes/timetable_exam_panel.php';$html=ob_get_clean();check(str_contains($html,'Buổi Sáng thứ 5 đang đặt')&&str_contains($html,'Không học')&&str_contains($html,'không tự mở buổi'),'Closed manual exam session is explained on its card before submission');
