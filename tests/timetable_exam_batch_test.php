@@ -36,7 +36,7 @@ foreach(['locked','fixed','busy','room','closed','single','insufficient','outsid
     if($case==='locked')$fixture['plans'][0]['entries'][2]['locked']=true;
     if($case==='fixed')$fixture['fixed_lessons']['blocker_1']=['day'=>5,'session'=>'Sáng','period'=>1];
     if($case==='busy'){$key='5|Sáng|1';$fixture['blocked'][hash('sha256','An|'.$key)]=['key'=>$key];}
-    if($case==='room'){$fixture['rooms']=[['id'=>'r','name'=>'Shared room']];$fixture['room_assignments']=['examA_1'=>'r','examB_1'=>'r'];}
+    if($case==='room'){$fixture['rooms']=[['id'=>'r','name'=>'Shared room']];$fixture['room_assignments']=['examA_1'=>'r','examA_2'=>'r','examB_1'=>'r','examB_2'=>'r'];}
     if($case==='closed'){$fixture['plans'][0]['manual_mode']=true;$fixture['plans'][0]['manual_open_sessions']=['2|Sáng'];}
     if($case==='single')$fixture['exam_sessions'][0]['period_to']=1;
     if($case==='insufficient')$fixture['exam_sessions'][0]['period_to']=3;
@@ -79,7 +79,7 @@ $GLOBALS['state']=$legacy;
 foreach(['target','teacher','room','same_id_changed_teacher']as$case){$probe=$legacy;$as=$batchAssignments;
     if($case==='target'){$probe['plans'][0]['entries'][6]['day']=5;$probe['plans'][0]['entries'][6]['period']=1;}
     if($case==='teacher'){$probe['plans'][0]['entries'][5]['day']=5;$probe['plans'][0]['entries'][5]['period']=1;$probe['plans'][0]['entries'][5]['teacher']='An';}
-    if($case==='room'){$probe['plans'][0]['entries'][5]['day']=5;$probe['plans'][0]['entries'][5]['period']=1;$probe['rooms']=[['id'=>'r','name'=>'Legacy room']];$probe['room_assignments']=[$imported['activity_id']=>'r','examA_1'=>'r'];}
+    if($case==='room'){$probe['plans'][0]['entries'][5]['day']=5;$probe['plans'][0]['entries'][5]['period']=1;$probe['rooms']=[['id'=>'r','name'=>'Legacy room']];$probe['room_assignments']=[$imported['activity_id']=>'r','examA_1'=>'r','examA_2'=>'r'];}
     if($case==='same_id_changed_teacher')$as[0]['teacher']='New teacher';
     try{tte_exam_batch_preview(batchPost($probe,$as),$probe,$as,'csrf');throw new LogicException('Expected legacy conflict: '.$case);}catch(RuntimeException $e){
         if($case==='target')check(str_contains($e->getMessage(),'GDĐP')&&str_contains($e->getMessage(),'9A')&&str_contains($e->getMessage(),'tiết 1'),'Target failure identifies the actual lesson and position');
@@ -116,6 +116,11 @@ $reverse=$batchData;foreach($reverse['plans'][0]['entries']as&$entry){
 $GLOBALS['state']=$reverse;$rp=tte_exam_batch_preview(batchPost($reverse,$batchAssignments),$reverse,$batchAssignments,'csrf');$rm=array_column($rp['candidate']['entries'],null,'activity_id');
 check($rm['examA_1']['period']===2&&$rm['examA_2']['period']===1&&count($rp['changes'])===2,'Reversed fixed pair stays exactly in place while other class is scheduled');
 check(ttb_ai_errors($reverse,$batchAssignments,$rp['candidate'])===[],'Reversed pair obeys actual adjacency/fixed validators');
+$reverseComplete=$reverse;$reverseComplete['plans'][0]=$rp['candidate'];$reverseComplete['fixed_lessons']=[];
+$reverseNoop=tte_exam_batch_preview(batchPost($reverseComplete,$batchAssignments),$reverseComplete,$batchAssignments,'csrf');check($reverseNoop['changes']===[],'Already correct reversed pair stays a no-op without a fixed rule');
+$roomFlexible=$batchData;$roomFlexible['rooms']=[['id'=>'r','name'=>'Shared room']];$roomFlexible['room_assignments']=['examA_1'=>'r','examB_1'=>'r'];
+$roomPreview=tte_exam_batch_preview(batchPost($roomFlexible,$batchAssignments),$roomFlexible,$batchAssignments,'csrf');$roomMap=array_column($roomPreview['candidate']['entries'],null,'activity_id');
+check($roomMap['examA_1']['period']!==$roomMap['examB_1']['period']&&ttb_ai_errors($roomFlexible,$batchAssignments,$roomPreview['candidate'])===[],'Alternative pair orientation can avoid a real room conflict while keeping all constraints');
 
 // Report the real rejecting rule instead of saying every failure is a shortage of independent lessons.
 foreach(['session','range','teacher_busy','class_busy','school_closed','locked_exam','fixed_exam','manual_closed','period_count']as$case){$probe=$batchData;$expected='';

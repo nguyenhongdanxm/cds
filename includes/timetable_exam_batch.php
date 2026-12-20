@@ -98,12 +98,15 @@ function tte_exam_batch_preview(array $post,array $data,array $assignments,strin
             return $rank($a)<=>$rank($b)?:strcmp(implode('|',$a),implode('|',$b));
         });
         $options=[];$rejected=[];
-        $pack=function(int $period,array $used,array $entries)use(&$pack,&$options,&$rejected,$available,$rule,$slotError,$move,$tick):void{
+        $pack=function(int $period,array $used,array $entries)use(&$pack,&$options,&$rejected,$available,$rule,$slotError,$move,$tick,$placed):void{
             $tick();if(count($options)>=12)return;
             if($period>$rule['period_to']){$options[]=$entries;return;}
             foreach($available as$key=>$ids){
                 if(isset($used[$key])||$period+count($ids)-1>$rule['period_to'])continue;
-                foreach(count($ids)===2?[$ids,array_reverse($ids)]:[$ids]as$order){
+                $orders=count($ids)===2?[$ids,array_reverse($ids)]:[$ids];
+                $cost=static function(array $order)use($placed,$rule,$period):int{$cost=0;foreach($order as$i=>$id)if(!isset($placed[$id])||(int)$placed[$id]['day']!==(int)$rule['day']||$placed[$id]['session']!==$rule['session']||(int)$placed[$id]['period']!==$period+$i)$cost++;return $cost;};
+                usort($orders,fn($a,$b)=>$cost($a)<=>$cost($b));
+                foreach($orders as$order){
                     $next=$entries;
                     foreach($order as$i=>$id){$slot=['day'=>$rule['day'],'session'=>$rule['session'],'period'=>$period+$i];$error=$slotError($id,$slot);if($error!==''){$rejected[$error]=true;continue 2;}$next[$id]=$move($id,$slot);}
                     $pack($period+count($ids),$used+[$key=>true],$next);
