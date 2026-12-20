@@ -5,7 +5,13 @@ require __DIR__.'/support/timetable_exam_batch_fixture.php';
 session_start();$_SESSION['ttb_csrf']='csrf';
 $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$file=$fixture.'/state.json';
 if(is_file($file)){$saved=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);$GLOBALS['state']=$saved['data'];$GLOBALS['assignments']=$saved['assignments'];$GLOBALS['writes']=$saved['writes'];}
-else{[$GLOBALS['state'],$GLOBALS['assignments']]=batchFixture();}
+else{
+    [$GLOBALS['state'],$GLOBALS['assignments']]=batchFixture();
+    if(getenv('CDS_EXAM_BATCH_LEGACY')==='1'){
+        $GLOBALS['state']['plans'][0]['entries'][]=['activity_id'=>'published_legacy-group','subject'=>'HĐTN','teacher'=>'Dũng','classes'=>['7A','7B'],'day'=>3,'session'=>'Sáng','period'=>3,'source_published_week_id'=>'legacy-week'];
+        $GLOBALS['state']['plans'][0]['unplaced'][]=['id'=>'old-pending','subject'=>'GDĐP','teacher'=>'Hà','classes'=>['8A'],'custom'=>'unchanged'];
+    }
+}
 register_shutdown_function(static function()use($file){file_put_contents($file,json_encode(['data'=>$GLOBALS['state'],'assignments'=>$GLOBALS['assignments'],'writes'=>$GLOBALS['writes']],JSON_THROW_ON_ERROR));});
 function cds_user(){return ['role'=>isset($_GET['viewer'])?'viewer':'admin'];}
 function cds_can_feature($feature,$action){return true;}
@@ -21,3 +27,4 @@ $data=ttb_data();$assignments=ttb_assignments();$plan=$data['plans'][0];$csrf='c
 echo '<!doctype html><html lang="vi"><meta charset="utf-8"><title>Exam fixture</title><body>';
 if(isset($_SESSION['flash'])){echo '<p>'.e($_SESSION['flash'][0]).'</p>';unset($_SESSION['flash']);}
 require __DIR__.'/../includes/timetable_exam_panel.php';echo '</body></html>';
+

@@ -10,6 +10,7 @@ $batchFresh=$batchVisible&&($batchPreview['fingerprint']??'')===$examFingerprint
 <strong>Xem trước xếp kiểm tra — chưa lưu</strong>
 <p class="small mb-1"><?=e($batchPreview['class_count']??0)?> lớp · <?=e($batchPreview['exam_count']??0)?> tiết kiểm tra. Chưa xếp: <?=e($batchPreview['unplaced_before']??0)?> → <?=e($batchPreview['unplaced_after']??0)?>.</p>
 <p class="small mb-1">Danh sách gồm cả môn khác cần chuyển khỏi giờ kiểm tra. Chỉ áp dụng cho phương án và tuần đang mở.</p>
+<?php if(!empty($batchPreview['preserved'])):?><details class="alert alert-info p-2 small"><summary>Giữ nguyên <?=count($batchPreview['preserved'])?> tiết chưa khớp phân công hiện tại</summary><p class="mb-1">Các tiết này vẫn được tính khi kiểm tra trùng lịch; hệ thống không tự đổi mã, xóa hoặc di chuyển.</p><ul class="mb-0"><?php foreach($batchPreview['preserved']as$preservedLesson):?><li><?=e($preservedLesson)?></li><?php endforeach;?></ul></details><?php endif;?>
 <?php if(!$batchFresh):?><p class="alert alert-warning p-2 small">Lịch đã thay đổi hoặc bản xem trước hết hạn. Hãy bấm Xếp đồng loạt vào TKB để xem trước lại.</p><?php endif;?>
 <?php if(empty($batchPreview['changes'])):?><p class="alert alert-info p-2 small">Các lớp đã có đủ tiết kiểm tra đúng giờ. Không cần thay đổi.</p><?php else:?>
 <div style="max-height:260px;overflow:auto"><table class="table table-sm table-bordered small bg-white"><thead><tr><th>Tiết thay đổi</th><th>Từ</th><th>Đến</th></tr></thead><tbody><?php foreach($batchPreview['changes']as$change):?><tr><td><?=e($change['lesson'])?></td><td><?=e($change['from'])?></td><td><?=e($change['to'])?></td></tr><?php endforeach;?></tbody></table></div>
@@ -24,4 +25,5 @@ $batchFresh=$batchVisible&&($batchPreview['fingerprint']??'')===$examFingerprint
 <button class="btn btn-primary btn-sm">Bật cho buổi đã chọn</button><small class="text-muted">Sau khi bật, bấm “Xếp đồng loạt vào TKB · Xem trước” ở cấu hình phía trên. Kiểm tra danh sách rồi bấm Áp dụng. Chọn khoảng 2 tiết nếu kiểm tra kéo dài 2 tiết; hệ thống giữ nguyên cặp tiết và không tạo thêm tiết ngoài phân công.</small>
 </form></div></details>
 <script type="application/json" id="timetableExamRules"><?=json_encode(array_values((array)($data['exam_sessions']??[])),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
+
 
