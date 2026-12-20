@@ -53,3 +53,43 @@ $_SESSION['tte_exam_batch_preview']['fingerprint']='stale';ob_start();require __
 $_SESSION['tte_exam_batch_preview']['workspace']='other';ob_start();require __DIR__.'/../includes/timetable_exam_panel.php';$html=ob_get_clean();check(!str_contains($html,'examBatchApplyForm'),'No cross-workspace preview');
 check($GLOBALS['locks']===$GLOBALS['unlocks']+1,'Every acquired lock released, busy attempt not unlocked');
 echo "PASS batch exams: pure preview, pairs, occupied targets, fallback slots, exact scope/identity/inventory, constraints, atomic save/undo, stale/replay/CSRF/token/TTL, failure and real panel\n";
+
+// Imported/unmatched activity IDs are legitimate in older drafts (see ttb_plan_from_published).
+// An unrelated one must never veto the whole batch, and must never be rewritten or rebound.
+$legacy=$batchData;
+$imported=['activity_id'=>'published_'.str_repeat('a',64),'subject'=>'HĐTN','teacher'=>'Dũng','classes'=>['7A','7B'],'day'=>3,'session'=>'Sáng','period'=>3,'locked'=>false,'source_published_week_id'=>'old-week','custom'=>['keep'=>'exact']];
+$sameClass=['activity_id'=>'old-gdp-id','subject'=>'GDĐP','teacher'=>'Hà','classes'=>['9A'],'day'=>6,'session'=>'Sáng','period'=>3,'locked'=>false];
+$oldPending=['id'=>'old-unplaced-id','subject'=>'Sinh học','teacher'=>'Lan','classes'=>['8A'],'custom'=>'keep-pending'];
+$legacy['plans'][0]['entries'][]=$imported;$legacy['plans'][0]['entries'][]=$sameClass;$legacy['plans'][0]['unplaced'][]=$oldPending;
+$GLOBALS['state']=$legacy;$GLOBALS['assignments']=$batchAssignments;$legacyBefore=$legacy;$legacyWrites=$GLOBALS['writes'];
+$legacyPost=batchPost($legacy,$batchAssignments);$legacyPreview=tte_exam_batch_preview($legacyPost,$legacy,$batchAssignments,'csrf');
+check($GLOBALS['state']===$legacyBefore&&$GLOBALS['writes']===$legacyWrites,'Legacy preview never writes');
+check(count($legacyPreview['preserved'])===3&&count($legacyPreview['changes'])===6,'Imported, same-class unrelated and pending rows do not block preview');
+$legacyMap=array_column($legacyPreview['candidate']['entries'],null,'activity_id');
+check($legacyMap[$imported['activity_id']]===$imported&&$legacyMap['old-gdp-id']===$sameClass&&$legacyPreview['candidate']['unplaced']===[$oldPending],'Every unmatched row remains byte-for-byte unchanged');
+$legacyApply=$legacyPost+['preview_token'=>$legacyPreview['token']];
+// Even an otherwise valid move within selected classes is forbidden for an unmatched identity.
+$tampered=$legacyPreview;foreach($tampered['candidate']['entries']as&$entry)if($entry['activity_id']==='old-gdp-id')$entry['day']=7;unset($entry);
+rejects(fn()=>tte_exam_batch_apply($legacyApply,$tampered,'csrf'),'Apply cannot move unmatched same-class row');
+$tampered=$legacyPreview;$raw=$oldPending;$raw['activity_id']=$raw['id'];$raw['day']=7;$raw['session']='Chiều';$raw['period']=1;$tampered['candidate']['entries'][]=$raw;$tampered['candidate']['unplaced']=[];
+rejects(fn()=>tte_exam_batch_apply($legacyApply,$tampered,'csrf'),'Apply cannot place an unmatched pending row');
+tte_exam_batch_apply($legacyApply,$legacyPreview,'csrf');check($GLOBALS['writes']===$legacyWrites+1,'Legacy batch still has exactly one save');
+$legacySaved=$GLOBALS['state']['plans'][0];ttb_plan_undo($legacySaved);foreach(['entries','unplaced','score','errors']as$key)check($legacySaved[$key]===$legacyBefore['plans'][0][$key],'Legacy undo restores exact '.$key);
+$GLOBALS['state']=$legacy;
+foreach(['target','teacher','room','same_id_changed_teacher']as$case){$probe=$legacy;$as=$batchAssignments;
+    if($case==='target'){$probe['plans'][0]['entries'][6]['day']=5;$probe['plans'][0]['entries'][6]['period']=1;}
+    if($case==='teacher'){$probe['plans'][0]['entries'][5]['day']=5;$probe['plans'][0]['entries'][5]['period']=1;$probe['plans'][0]['entries'][5]['teacher']='An';}
+    if($case==='room'){$probe['plans'][0]['entries'][5]['day']=5;$probe['plans'][0]['entries'][5]['period']=1;$probe['rooms']=[['id'=>'r','name'=>'Legacy room']];$probe['room_assignments']=[$imported['activity_id']=>'r','examA_1'=>'r'];}
+    if($case==='same_id_changed_teacher')$as[0]['teacher']='New teacher';
+    try{tte_exam_batch_preview(batchPost($probe,$as),$probe,$as,'csrf');throw new LogicException('Expected legacy conflict: '.$case);}catch(RuntimeException $e){
+        if($case==='target')check(str_contains($e->getMessage(),'GDĐP')&&str_contains($e->getMessage(),'9A')&&str_contains($e->getMessage(),'tiết 1'),'Target failure identifies the actual lesson and position');
+        if($case==='same_id_changed_teacher')check(str_contains($e->getMessage(),'9A')&&str_contains($e->getMessage(),'phân công hiện tại'),'Never guess a new teacher for an old ID');
+    }
+    check($GLOBALS['state']===$legacy,'Legacy conflict never writes');
+}
+$data=$legacy;$assignments=$batchAssignments;$plan=$legacy['plans'][0];$_SESSION=['tte_exam_batch_preview'=>$legacyPreview];
+$_SESSION['tte_exam_batch_preview']['preserved'][0]='<script>untrusted</script>';
+ob_start();require __DIR__.'/../includes/timetable_exam_panel.php';$html=ob_get_clean();
+check(str_contains($html,'Giữ nguyên 3 tiết')&&str_contains($html,'&lt;script&gt;untrusted')&&!str_contains($html,'<script>untrusted'),'Preserved lesson notice is explicit and escaped');
+echo "PASS legacy batch: unrelated imported/GDĐP/pending rows preserved, one save/undo, unresolved target diagnosis, teacher/room collisions, changed identity and tampered candidate rejected\n";
+
