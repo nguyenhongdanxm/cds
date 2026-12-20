@@ -3,7 +3,7 @@ async function run(legacy){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cds-exam-http-'));let server,logs='';
  const listener=net.createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
  try{
-  server=cp.spawn('php',['-d',`session.save_path=${dir}`,'-S',`127.0.0.1:${port}`,'tests/timetable_exam_batch_http_fixture.php'],{env:{...process.env,CDS_EXAM_BATCH_FIXTURE:dir,CDS_EXAM_BATCH_LEGACY:legacy?'1':'0'},stdio:['ignore','pipe','pipe']});server.stdout.on('data',x=>logs+=x);server.stderr.on('data',x=>logs+=x);
+  server=cp.spawn('php',['-d','opcache.enable_cli=0','-d','opcache.jit_buffer_size=0','-d',`session.save_path=${dir}`,'-S',`127.0.0.1:${port}`,'tests/timetable_exam_batch_http_fixture.php'],{env:{...process.env,CDS_EXAM_BATCH_FIXTURE:dir,CDS_EXAM_BATCH_LEGACY:legacy?'1':'0'},stdio:['ignore','pipe','pipe']});server.stdout.on('data',x=>logs+=x);server.stderr.on('data',x=>logs+=x);
   const base=`http://127.0.0.1:${port}`;let cookie='';
   async function request(url,post){const response=await fetch(base+url,{method:post?'POST':'GET',redirect:'manual',headers:{...(cookie?{cookie}:{}),...(post?{'Content-Type':'application/x-www-form-urlencoded'}:{})},...(post?{body:new URLSearchParams(post)}:{})});if(response.headers.get('set-cookie'))cookie=response.headers.get('set-cookie').split(';')[0];return response;}
   let ready=false;for(let i=0;i<50;i++){try{const r=await request('/state');if(r.ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,logs);

@@ -73,7 +73,7 @@ if(isset($_GET['exam'])){
 }
 $_SESSION=[];
 if(isset($_GET['exam_batch'])){
- $_SESSION['tte_exam_batch_preview']=['workspace'=>'synthetic','plan_id'=>'synthetic-plan','fingerprint'=>isset($_GET['stale'])?'stale':'synthetic-fingerprint','created_at'=>time(),'token'=>'synthetic-batch-token','class_count'=>2,'exam_count'=>4,'unplaced_before'=>2,'unplaced_after'=>0,'changes'=>[
+ $_SESSION['tte_exam_batch_preview']=['workspace'=>'synthetic','plan_id'=>'synthetic-plan','fingerprint'=>isset($_GET['stale'])?'stale':'synthetic-fingerprint','created_at'=>time(),'token'=>'synthetic-batch-token','class_count'=>2,'exam_count'=>4,'unplaced_before'=>2,'unplaced_after'=>0,'preserved'=>['HĐTN · 7A+7B · Giáo viên mẫu · Thứ 3 · Sáng · tiết 3','GDĐP · 9A · Giáo viên mẫu · Chưa xếp'],'changes'=>[
   ['lesson'=>'Hóa học · 6A · Hoàng Dũng','from'=>'Thứ 3 · Sáng · tiết 1','to'=>'Thứ 2 · Sáng · tiết 1'],
   ['lesson'=>'Hóa học · 6B · Hoàng Dũng','from'=>'Chưa xếp','to'=>'Thứ 2 · Sáng · tiết 1'],
   ['lesson'=>'Ngữ văn · 6B · Giáo viên kiểm tra giao diện tên dài','from'=>'Thứ 2 · Sáng · tiết 1','to'=>'Thứ 3 · Sáng · tiết 1']
