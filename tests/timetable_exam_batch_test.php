@@ -138,3 +138,45 @@ foreach(['session','range','teacher_busy','class_busy','school_closed','locked_e
  check($GLOBALS['state']===$stateBefore&&$GLOBALS['writes']===$writesBefore,'Rule rejection never writes '.$case);
 }
 echo "PASS exam selection: grouped activities once per member class, no split/clone, grouped apply/undo, reversed fixed pairs and exact rule diagnostics\n";
+
+// Reproduce the live manual-plan case with anonymized data: the same assignment gains a vYYYYMMDDHHMMSS_ prefix.
+if(!defined('PCCM_DATA_PATH'))define('PCCM_DATA_PATH',sys_get_temp_dir().'/cds-manual-exam-no-school-data');
+if(!function_exists('load_json')){function load_json($file,$default=[]){return $default;}}
+if(!function_exists('pccm_published_source')){function pccm_published_source($dir){return null;}}
+if(!function_exists('gdp_load')){function gdp_load($dir,$version){return [];}}
+$versionPrefix='v20260909164041_';$publishedAssignments=$batchAssignments;foreach($publishedAssignments as&$a)$a['id']=$versionPrefix.$a['id'];unset($a);
+$manual=$batchData;$manual['plans']=[ttb_manual_plan($manual,$batchAssignments,'Synthetic older manual plan',['2|Sáng','5|Sáng'])];$manual['plans'][0]['id']='p';
+foreach($manual['plans'][0]['unplaced']as$i=>$entry)if($entry['assignment_id']==='examA'){$manual['plans'][0]['entries'][]=array_merge($entry,['activity_id'=>$entry['id'],'day'=>2,'session'=>'Sáng','period'=>$entry['pair_order'],'locked'=>false]);unset($manual['plans'][0]['unplaced'][$i]);}
+$manual['plans'][0]['unplaced']=array_values($manual['plans'][0]['unplaced']);$GLOBALS['state']=$manual;$GLOBALS['assignments']=$publishedAssignments;
+$manualCopy=$manual;$manualWrites=$GLOBALS['writes'];$manualPost=batchPost($manual,$publishedAssignments);$mp=tte_exam_batch_preview($manualPost,$manual,$publishedAssignments,'csrf');
+$mc=tte_exam_batch_context($manual,$publishedAssignments,$manual['plans'][0]);
+check(count($mc['aliases'])===7&&!$mp['preserved']&&count($mp['changes'])===4,'All current activities resolve solely through exact version lineage and ordinal');
+check($GLOBALS['state']===$manualCopy&&$GLOBALS['writes']===$manualWrites,'Published-prefix preview does not save');
+check(tte_exam_batch_errors($manual,$publishedAssignments,$mp['candidate'])===[],'Real validator sees the current inventory and projected pair rules');
+$mma=array_column($mp['candidate']['entries'],null,'activity_id');foreach(['examA','examB']as$assignment)foreach([1,2]as$ordinal){$e=$mma[$assignment.'_'.$ordinal];check($e['id']===$assignment.'_'.$ordinal&&$e['assignment_id']===$assignment&&$e['teacher']==='An'&&$e['day']===5,'Stored activity/assignment IDs and teacher stay unchanged');}
+$manualApply=$manualPost+['preview_token'=>$mp['token']];tte_exam_batch_apply($manualApply,$mp,'csrf');check($GLOBALS['writes']===$manualWrites+1,'Prefix-aware apply saves once');
+$manualSaved=$GLOBALS['state'];check($manualSaved['double_lessons']===$manual['double_lessons']&&$manualSaved['fixed_lessons']===$manual['fixed_lessons']&&$manualSaved['exam_sessions']===$manual['exam_sessions'],'Constraint projection never persists rewritten keys');
+$manualUndo=$manualSaved['plans'][0];ttb_plan_undo($manualUndo);foreach(['entries','unplaced','score','errors']as$key)check($manualUndo[$key]===$manual['plans'][0][$key],'Prefix-aware undo restores exact '.$key);
+$GLOBALS['state']=$manual;
+$closedManual=$manual;$closedManual['plans'][0]['manual_open_sessions']=['2|Sáng'];
+try{tte_exam_batch_preview(batchPost($closedManual,$publishedAssignments),$closedManual,$publishedAssignments,'csrf');throw new LogicException('Expected closed exam session');}catch(RuntimeException $e){check(str_contains($e->getMessage(),'Thứ 5')&&str_contains($e->getMessage(),'không học trong phương án thủ công')&&!str_contains($e->getMessage(),'chưa đủ tiết kiểm tra khớp'),'After ID reconciliation the real closed-session cause is reported');}
+foreach(['teacher','class','ordinal','unrelated_base','ambiguous_versions','already_claimed']as$case){$probe=$manual;$as=$publishedAssignments;
+ if($case==='teacher')$as[0]['teacher']='Another teacher';
+ if($case==='class')$as[0]['class']='9C';
+ if($case==='ordinal'){$probe['plans'][0]['entries'][0]['activity_id']='examA_99';$probe['plans'][0]['entries'][0]['id']='examA_99';}
+ if($case==='unrelated_base'){$probe['plans'][0]['entries'][0]['activity_id']='unrelated_1';$probe['plans'][0]['entries'][0]['id']='unrelated_1';$probe['plans'][0]['entries'][0]['assignment_id']='unrelated';}
+ if($case==='ambiguous_versions'){$extra=$as[0];$extra['id']='v20261001000000_examA';$as[]=$extra;}
+ if($case==='already_claimed'){$duplicate=$probe['plans'][0]['entries'][0];$duplicate['activity_id']=$versionPrefix.'examA_1';$duplicate['id']=$duplicate['activity_id'];$duplicate['assignment_id']=$versionPrefix.'examA';$probe['plans'][0]['entries'][]=$duplicate;}
+ $ctx=tte_exam_batch_context($probe,$as,$probe['plans'][0]);$sourceId=$case==='ordinal'?'examA_99':($case==='unrelated_base'?'unrelated_1':'examA_1');
+ check(!isset($ctx['activities'][$sourceId]),'Do not guess an alias for '.$case);
+}
+foreach(['fixed_current','fixed_legacy','room_current','room_legacy']as$case){$probe=$manual;
+ if(str_starts_with($case,'fixed')){$id=$case==='fixed_current'?$versionPrefix.'examA_1':'examA_1';$probe['fixed_lessons'][$id]=['day'=>2,'session'=>'Sáng','period'=>1];}
+ else{$probe['rooms']=[['id'=>'r','name'=>'One room']];foreach(['examA_1','examA_2','examB_1','examB_2']as$id)$probe['room_assignments'][($case==='room_current'?$versionPrefix:'').$id]='r';}
+ rejects(fn()=>tte_exam_batch_preview(batchPost($probe,$publishedAssignments),$probe,$publishedAssignments,'csrf'),'Projected constraints '.$case);
+}
+$badPrefixPreview=$mp;foreach($badPrefixPreview['candidate']['entries']as&$entry)if($entry['activity_id']==='examB_2')$entry['period']=3;unset($entry);
+rejects(fn()=>tte_exam_batch_apply($manualApply,$badPrefixPreview,'csrf'),'Apply revalidates projected pair rules');
+echo "PASS manual published-prefix exams: exact lineage/ordinal/teacher/class, real manual-plan factory, untouched original IDs/settings, current inventory/pairs/fixed/rooms, closed-session diagnosis, atomic apply/undo, ambiguity and tamper guards\n";
+$data=$closedManual;$assignments=$publishedAssignments;$plan=$closedManual['plans'][0];$_SESSION=[];$csrf='csrf';$classes=['9A','9B','8A'];
+ob_start();require __DIR__.'/../includes/timetable_exam_panel.php';$html=ob_get_clean();check(str_contains($html,'Buổi Sáng thứ 5 đang đặt')&&str_contains($html,'Không học')&&str_contains($html,'không tự mở buổi'),'Closed manual exam session is explained on its card before submission');

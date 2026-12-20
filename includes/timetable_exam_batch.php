@@ -10,16 +10,52 @@ function tte_exam_batch_identity(array $entry):array{
     foreach(['activity_id','day','session','period']as$key)unset($entry[$key]);
     return $entry;
 }
-/** Only exact current identities may move. Imported/stale rows remain obstacles, never guessed or rebound. */
-function tte_exam_batch_activities(array $data,array $assignments,array $plan):array{
-    $activities=array_column(ttb_apply_lesson_rules(ttb_activities($assignments,$data['groups']),$data),null,'id');
-    foreach(array_merge($plan['entries'],$plan['unplaced'])as$entry){
-        $id=(string)($entry['activity_id']??$entry['id']??'');$current=$activities[$id]??null;
-        if(!$current)continue;
-        $classes=(array)($entry['classes']??[]);$expected=$current['classes'];sort($classes,SORT_STRING);sort($expected,SORT_STRING);
-        if(($entry['teacher']??'')!==$current['teacher']||($entry['subject']??'')!==$current['subject']||$classes!==$expected)unset($activities[$id]);
+/** A version prefix changes the namespace, not the assignment's identity. No name-only matching. */
+function tte_exam_batch_base_assignment(string $id):string{
+    for($i=0;$i<4&&preg_match('/^v[0-9]{14}_(.+)$/D',$id,$m);$i++)$id=$m[1];
+    return $id;
+}
+function tte_exam_batch_same_assignment(array $entry,array $activity):bool{
+    $classes=(array)($entry['classes']??[]);$expected=(array)($activity['classes']??[]);sort($classes,SORT_STRING);sort($expected,SORT_STRING);
+    return ($entry['teacher']??'')===($activity['teacher']??'')&&($entry['subject']??'')===($activity['subject']??'')&&$classes===$expected;
+}
+function tte_exam_batch_context(array $data,array $assignments,array $plan):array{
+    $raw=array_column(ttb_activities($assignments,$data['groups']),null,'id');$byBase=[];$sources=[];$grouped=ttb_group_map($data['groups']);
+    foreach($assignments as$a)$byBase[tte_exam_batch_base_assignment((string)$a['id'])][]=$a;
+    foreach(['entries'=>'activity_id','unplaced'=>'id']as$list=>$key)foreach($plan[$list]as$entry)$sources[(string)($entry[$key]??'')]=$entry;
+    $aliases=[];$assignmentAliases=[];$claims=[];
+    foreach($sources as$id=>$entry){
+        if(isset($raw[$id]))continue;
+        $old=(string)($entry['assignment_id']??'');if($old===''||isset($grouped[$old])||!empty($entry['group_id'])||!preg_match('/^'.preg_quote($old,'/').'_([1-9][0-9]*)$/D',$id,$m))continue;
+        $matches=$byBase[tte_exam_batch_base_assignment($old)]??[];if(count($matches)!==1)continue;
+        $a=$matches[0];$target=(string)$a['id'].'_'.$m[1];
+        if($target===$id||!isset($raw[$target])||isset($sources[$target])||!tte_exam_batch_same_assignment($entry,$raw[$target]))continue;
+        $aliases[$id]=$target;$assignmentAliases[$id]=[$old,(string)$a['id']];$claims[$target][]=$id;
     }
-    return $activities;
+    foreach($claims as$ids)if(count($ids)>1)foreach($ids as$id)unset($aliases[$id]);
+    // Project constraints for validation only. Stored IDs, settings and PCCM are never rewritten.
+    $checkData=$data;
+    foreach($aliases as$id=>$target){
+        [$oldAssignment,$newAssignment]=$assignmentAliases[$id];$trial=$checkData;$conflict=false;
+        foreach(['double_lessons'=>[$oldAssignment,$newAssignment],'fixed_lessons'=>[$id,$target],'room_assignments'=>[$id,$target]]as$key=>[$oldKey,$newKey]){
+            if($oldKey===$newKey||!array_key_exists($oldKey,(array)($trial[$key]??[])))continue;
+            if(array_key_exists($newKey,(array)($trial[$key]??[]))&&$trial[$key][$newKey]!==$trial[$key][$oldKey]){$conflict=true;break;}
+            $trial[$key][$newKey]=$trial[$key][$oldKey];
+        }
+        if($conflict){unset($aliases[$id]);continue;}$checkData=$trial;
+    }
+    $activities=array_column(ttb_apply_lesson_rules(ttb_activities($assignments,$checkData['groups']),$checkData),null,'id');
+    foreach($aliases as$id=>$target){$activities[$id]=$activities[$target];$activities[$id]['id']=$id;$activities[$id]['assignment_id']=$sources[$id]['assignment_id'];}
+    foreach($sources as$id=>$entry)if(isset($activities[$id])&&!tte_exam_batch_same_assignment($entry,$activities[$id])){unset($activities[$id],$aliases[$id]);}
+    return ['activities'=>$activities,'aliases'=>$aliases,'data'=>$checkData];
+}
+function tte_exam_batch_activities(array $data,array $assignments,array $plan):array{
+    return tte_exam_batch_context($data,$assignments,$plan)['activities'];
+}
+function tte_exam_batch_errors(array $data,array $assignments,array $plan,?array $context=null):array{
+    $context=$context??tte_exam_batch_context($data,$assignments,$plan);$check=$plan;
+    foreach(['entries'=>'activity_id','unplaced'=>'id']as$list=>$key)foreach($check[$list]as&$entry){$id=(string)($entry[$key]??'');if(isset($context['aliases'][$id]))$entry[$key]=$context['aliases'][$id];}unset($entry);
+    return ttb_ai_errors($context['data'],$assignments,$check);
 }
 function tte_exam_batch_lesson(array $entry,bool $placed=true):string{
     return ($entry['subject']??'Môn chưa rõ').' · '.implode('+',(array)($entry['classes']??[])).' · '.($entry['teacher']??'').' · '.($placed?ttb_ai_slot_text($entry):'Chưa xếp');
@@ -41,7 +77,7 @@ function tte_exam_batch_slot_error(array $data,array $plan,array $activity,?arra
 function tte_exam_batch_validate(array $data,array $assignments,array $before,array $after,array $rule):array{
     if(ttb_ai_transition_errors($before,$after))throw new RuntimeException('Đề xuất làm thay đổi danh sách tiết hoặc tiết đã khóa.');
     $old=array_column($before['entries'],null,'activity_id');$pending=array_column($before['unplaced'],null,'id');$seen=[];
-    $activities=tte_exam_batch_activities($data,$assignments,$before);
+    $context=tte_exam_batch_context($data,$assignments,$before);$activities=$context['activities'];
     foreach($after['entries']as$entry){
         $id=(string)($entry['activity_id']??'');$source=$old[$id]??$pending[$id]??null;
         if(!$source||isset($seen[$id])||tte_exam_batch_identity($source)!==tte_exam_batch_identity($entry))throw new RuntimeException('Danh tính hoặc phân công tiết học đã thay đổi.');
@@ -57,8 +93,8 @@ function tte_exam_batch_validate(array $data,array $assignments,array $before,ar
         $hits=array_filter($after['entries'],fn($e)=>in_array($class,$e['classes'],true)&&ttb_exam_matches($rule,$e)&&(int)$e['period']===$p);
         if(count($hits)!==1)throw new RuntimeException('Chưa xếp đủ môn kiểm tra cho lớp '.$class.' tại tiết '.$p.'.');
     }
-    $errors=ttb_ai_errors($data,$assignments,$after);
-    $new=array_diff($errors,ttb_ai_errors($data,$assignments,$before));
+    $errors=tte_exam_batch_errors($data,$assignments,$after,$context);
+    $new=array_diff($errors,tte_exam_batch_errors($data,$assignments,$before,$context));
     if($new)throw new RuntimeException('Chưa thể xếp đồng loạt: '.implode('; ',array_slice(array_values($new),0,3)));
     return $errors;
 }
@@ -124,7 +160,8 @@ function tte_exam_batch_preview(array $post,array $data,array $assignments,strin
         }
         $choices[]=$options;
     }
-    $baseline=array_merge(ttb_validate_entries($plan['entries'],array_values($activities),$data),ttb_subject_constraint_errors($data,$plan['entries']));
+    $baselineEntries=array_map(fn($e)=>array_merge($e,$activities[$e['activity_id']]??[]),$plan['entries']);
+    $baseline=array_merge(ttb_validate_entries($baselineEntries,array_values($activities),$data),ttb_subject_constraint_errors($data,$baselineEntries));
     $valid=static function(array $entries,array $added)use($activities,$data,$baseline,$canMove):bool{
         foreach($added as$e)if(!$canMove($e['activity_id'],$e))return false;
         // Whole units are added at once, so an intermediate half-pair is never tested.
