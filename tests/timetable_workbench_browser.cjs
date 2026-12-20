@@ -117,7 +117,23 @@ const assert = require('node:assert/strict');
     await examSource.click();
     const examTarget=page.locator('.class-editor-card tr[data-session="Sáng"]').first().locator('td[data-day="2"]');
     assert.equal(await examTarget.getAttribute('data-action'),'move','Exam allows same-teacher simultaneous lessons for different selected classes');
-    assert.equal(await page.locator('[name="exam_id"]').count(),1,'Configured rule is visible and may be disabled explicitly');
+    assert.equal(await page.locator('form:has([name="exam_action"][value="delete"]) [name="exam_id"]').count(),1,'Configured rule may be disabled explicitly');
+    assert.equal(await page.locator('form:has([name="exam_action"][value="batch_preview"]) [name="exam_id"]').count(),1,'Configured rule offers a separate read-only batch preview');
+    for(const width of [1366,390]){
+      await page.setViewportSize({width,height:844});
+      await page.goto(base+'/tkb_editor.php?exam=1&exam_batch=1');
+      const apply=page.locator('#examBatchApplyForm button');
+      assert.equal(await apply.isEnabled(),true,'Fresh preview has explicit apply');
+      assert.equal(await page.locator('.wb-exam-controls').evaluate(n=>n.open),true,'Preview reopens exam controls');
+      assert.equal(await page.locator('[aria-label="Xem trước xếp kiểm tra"] tbody tr').count(),3,'Preview includes relocated other subjects');
+      await apply.scrollIntoViewIfNeeded();
+      assert.ok(await apply.isVisible(),'Apply remains reachable with internal scrolling');
+      assert.ok(await page.locator('.wb-exam-controls .wb-drag-options').evaluate(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1;}),'Preview panel fits viewport');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Preview does not widen page');
+      await page.screenshot({path:path.join(artifactDir,'exam-preview-'+width+'.png'),fullPage:true});
+    }
+    await page.goto(base+'/tkb_editor.php?exam=1&exam_batch=1&stale=1');
+    assert.equal(await page.locator('#examBatchApplyForm button').isDisabled(),true,'Stale preview cannot apply');
     await page.goto(base + '/tkb_editor.php?empty=1');
     assert.ok((await page.locator('body').innerText()).includes('Chưa có phương án'));
     await page.goto(base + '/tkb_xep.php');
@@ -191,4 +207,5 @@ const assert = require('node:assert/strict');
     fs.rmSync(dir,{recursive:true,force:true});
   }
 })().catch(error=>{console.error(error);process.exit(1);});
+
 
