@@ -185,3 +185,48 @@ foreach(['legacy','current']as$namespace){$probe=$manual;$as=$publishedAssignmen
 echo "PASS manual published-prefix exams: exact lineage/ordinal/teacher/class, real manual-plan factory, untouched original IDs/settings, current inventory/pairs/fixed/rooms, closed-session diagnosis, atomic apply/undo, ambiguity and tamper guards\n";
 $data=$closedManual;$assignments=$publishedAssignments;$plan=$closedManual['plans'][0];$_SESSION=[];$csrf='csrf';$classes=['9A','9B','8A'];
 ob_start();require __DIR__.'/../includes/timetable_exam_panel.php';$html=ob_get_clean();check(str_contains($html,'Buổi Sáng thứ 5 đang đặt')&&str_contains($html,'Không học')&&str_contains($html,'không tự mở buổi'),'Closed manual exam session is explained on its card before submission');
+
+// Increasing a weekly load does not recreate an old plan's pool: complete only the exact missing exam deficit.
+$emptyPool=$batchData;$emptyPool['plans'][0]['entries']=array_values(array_filter($emptyPool['plans'][0]['entries'],fn($e)=>!str_starts_with($e['activity_id'],'examA_')));$emptyPool['plans'][0]['unplaced']=[];
+$GLOBALS['state']=$emptyPool;$GLOBALS['assignments']=$batchAssignments;$poolOriginal=$emptyPool;$poolWrites=$GLOBALS['writes'];
+$poolPost=batchPost($emptyPool,$batchAssignments);$poolPreview=tte_exam_batch_preview($poolPost,$emptyPool,$batchAssignments,'csrf');
+check($GLOBALS['state']===$poolOriginal&&$GLOBALS['writes']===$poolWrites,'Completing the pool during preview never saves');
+check(count($poolPreview['added'])===4&&count($poolPreview['changes'])===6&&count($poolPreview['candidate']['entries'])===7&&!$poolPreview['candidate']['unplaced'],'Four missing current exam activities are placed; occupied pair relocated');
+check($poolPreview['fingerprint']===$poolPost['fingerprint']&&$poolPreview['unplaced_before']===0,'Preview binds to original stored plan, not the virtual completed pool');
+$poolApply=$poolPost+['preview_token'=>$poolPreview['token']];tte_exam_batch_apply($poolApply,$poolPreview,'csrf');$poolSaved=$GLOBALS['state'];
+check($GLOBALS['writes']===$poolWrites+1&&count($poolSaved['plans'][0]['undo_stack'])===1,'Completing and placing saves once with one undo');
+check($poolSaved['period_overrides']===$emptyPool['period_overrides']&&$poolSaved['groups']===$emptyPool['groups'],'Weekly load and grouping configuration unchanged');
+$poolUndo=$poolSaved['plans'][0];ttb_plan_undo($poolUndo);foreach(['entries','unplaced','score','errors']as$key)check($poolUndo[$key]===$emptyPool['plans'][0][$key],'Undo removes newly introduced pool rows and restores exact '.$key);
+$poolNoop=tte_exam_batch_preview(batchPost($poolSaved,$batchAssignments),$poolSaved,$batchAssignments,'csrf');check(!$poolNoop['added']&&!$poolNoop['changes'],'Repeated preview adds no duplicate activities');
+rejects(fn()=>tte_exam_batch_apply($poolApply,$poolPreview,'csrf'),'Completed pool apply replay');$GLOBALS['state']=$emptyPool;
+foreach(['invent','teacher','retain_pending','drop_existing']as$case){$bad=$poolPreview;
+ if($case==='invent'){$extra=$bad['candidate']['entries'][0];$extra['activity_id']='invented_1';$extra['id']='invented_1';$bad['candidate']['entries'][]=$extra;}
+ if($case==='teacher')foreach($bad['candidate']['entries']as&$entry)if($entry['activity_id']==='examA_1')$entry['teacher']='Unauthorized';
+ unset($entry);
+ if($case==='retain_pending'){$bad['candidate']['entries']=array_values(array_filter($bad['candidate']['entries'],fn($e)=>$e['activity_id']!=='examA_1'));$bad['candidate']['unplaced'][]=array_values(array_filter($poolPreview['added'],fn($a)=>$a['id']==='examA_1'))[0];}
+ if($case==='drop_existing')$bad['candidate']['entries']=array_values(array_filter($bad['candidate']['entries'],fn($e)=>$e['activity_id']!=='outside_1'));
+ rejects(fn()=>tte_exam_batch_apply($poolApply,$bad,'csrf'),'Completed pool tamper '.$case);
+}
+$partialPool=$emptyPool;$partialPool['plans'][0]['entries'][]=$batchData['plans'][0]['entries'][0];
+$partialPreview=tte_exam_batch_preview(batchPost($partialPool,$batchAssignments),$partialPool,$batchAssignments,'csrf');check(count($partialPreview['added'])===3&&count($partialPreview['candidate']['entries'])===7,'Completes only the missing partner and missing other-class pair');
+$scopeAssignments=$batchAssignments;$scopeAssignments[]=['id'=>'outsideExam','teacher'=>'Dũng','subject'=>'Ngữ văn','class'=>'8A','periods'=>2];
+$scopePreview=tte_exam_batch_preview(batchPost($emptyPool,$scopeAssignments),$emptyPool,$scopeAssignments,'csrf');check(count($scopePreview['added'])===4&&!array_filter($scopePreview['added'],fn($a)=>in_array('8A',$a['classes'],true)),'Never populates another class or unrelated weekly inventory');
+foreach(['zero','one','busy','fixed']as$case){$probe=$emptyPool;$as=$batchAssignments;
+ if($case==='zero')$as[0]['periods']=0;
+ if($case==='one')$as[0]['periods']=1;
+ if($case==='busy'){$key='5|Sáng|1';$probe['blocked'][hash('sha256','An|'.$key)]=['key'=>$key];}
+ if($case==='fixed')$probe['fixed_lessons']['examA_1']=['day'=>2,'session'=>'Sáng','period'=>1];
+ rejects(fn()=>tte_exam_batch_preview(batchPost($probe,$as),$probe,$as,'csrf'),'Missing pool still respects '.$case);
+}
+// New activities must also inherit constraints stored under the pre-publication assignment namespace.
+$prefixedPool=$emptyPool;$prefixedPool['period_overrides']=['examA'=>['periods'=>0],$versionPrefix.'examA'=>['periods'=>2]];
+$prefixedPreview=tte_exam_batch_preview(batchPost($prefixedPool,$publishedAssignments),$prefixedPool,$publishedAssignments,'csrf');check(count($prefixedPreview['added'])===4&&tte_exam_batch_errors($prefixedPool,$publishedAssignments,$prefixedPreview['candidate'])===[],'Explicit current weekly increase wins over stale legacy zero and pair rules are projected for new activities');
+foreach(['fixed','room']as$case){$probe=$prefixedPool;
+ if($case==='fixed')$probe['fixed_lessons']['examA_1']=['day'=>2,'session'=>'Sáng','period'=>1];
+ else{$probe['rooms']=[['id'=>'r','name'=>'Shared legacy room']];foreach(['examA_1','examA_2','examB_1','examB_2']as$id)$probe['room_assignments'][$id]='r';}
+ rejects(fn()=>tte_exam_batch_preview(batchPost($probe,$publishedAssignments),$probe,$publishedAssignments,'csrf'),'New current IDs keep legacy '.$case.' rules');
+}
+$legacyCapPool=$emptyPool;$legacyCapPool['period_overrides']['examA']=['periods'=>0];rejects(fn()=>tte_exam_batch_preview(batchPost($legacyCapPool,$publishedAssignments),$legacyCapPool,$publishedAssignments,'csrf'),'No implicit increase past legacy zero without a current override');
+$data=$emptyPool;$assignments=$batchAssignments;$plan=$emptyPool['plans'][0];$_SESSION=['tte_exam_batch_preview'=>$poolPreview];
+ob_start();require __DIR__.'/../includes/timetable_exam_panel.php';$html=ob_get_clean();check(str_contains($html,'4 tiết còn thiếu')&&str_contains($html,'Chỉ thêm khi bấm Áp dụng'),'UI explicitly discloses inventory additions before save');
+echo "PASS weekly-load pool completion: missing/partial pairs, exact selected scope and current caps, legacy rules, immutable preview, original fingerprint, disclosed additions, atomic apply/undo, no duplicate/replay and tamper/constraint guards\n";
