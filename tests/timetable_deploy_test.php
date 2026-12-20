@@ -15,7 +15,7 @@ $files=['tkb_xep.php','tkb_editor.php','tkb_constraints.php','tkb_publish.php','
  'includes/timetable_builder.php','includes/timetable_builder_store.php','includes/timetable_slot_validation.php',
  'includes/timetable_ai.php','includes/timetable_ai_language.php','includes/timetable_editor_ai.php',
  'includes/timetable_editor_assist.php','includes/timetable_editor_ai_panel.php',
- 'includes/timetable_exam_config.php','includes/timetable_exam_panel.php',
+ 'includes/timetable_exam_config.php','includes/timetable_exam_panel.php','includes/timetable_exam_batch.php',
  'assets/timetable-workbench.js','assets/timetable-workbench.css','assets/timetable-editor-ai.js','assets/timetable-editor-controls.js'];
 try{
  $env=getenv();$env['CDS_DEPLOY_PATH']=$target;$env['CDS_INSTANCE_CONFIG']=$tmp.'/no-instance.json';$env['CDS_DEPLOY_CONFIG']=$tmp.'/no-deploy.json';
@@ -37,3 +37,4 @@ try{
  $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
  foreach($it as$file)$file->isDir()&&!$file->isLink()?rmdir($file->getPathname()):unlink($file->getPathname());rmdir($tmp);
 }
+

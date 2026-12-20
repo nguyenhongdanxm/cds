@@ -34,9 +34,13 @@ jobs:
           php -l includes/timetable_editor_assist.php
           php -l includes/timetable_editor_ai_panel.php
           php -l includes/timetable_slot_validation.php
+          php -l includes/timetable_exam_batch.php
+          php tests/timetable_exam_batch_test.php
+          node tests/timetable_exam_batch_http_test.cjs
           php tests/timetable_exam_test.php
           node tests/timetable_exam_ui_test.cjs
           php tests/timetable_workspace_copy_test.php
           node --check assets/timetable-editor-ai.js
           node tests/timetable_editor_ai_ui_test.cjs
+
 
