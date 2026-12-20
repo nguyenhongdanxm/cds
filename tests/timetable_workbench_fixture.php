@@ -72,6 +72,13 @@ if(isset($_GET['exam'])){
  $data['exam_sessions']=[['id'=>str_repeat('a',64),'enabled'=>true,'subject'=>'Hóa học','day'=>2,'session'=>'Sáng','period_from'=>1,'period_to'=>2,'classes'=>['6A','6B']]];
 }
 $_SESSION=[];
+if(isset($_GET['exam_batch'])){
+ $_SESSION['tte_exam_batch_preview']=['workspace'=>'synthetic','plan_id'=>'synthetic-plan','fingerprint'=>isset($_GET['stale'])?'stale':'synthetic-fingerprint','created_at'=>time(),'token'=>'synthetic-batch-token','class_count'=>2,'exam_count'=>4,'unplaced_before'=>2,'unplaced_after'=>0,'changes'=>[
+  ['lesson'=>'Hóa học · 6A · Hoàng Dũng','from'=>'Thứ 3 · Sáng · tiết 1','to'=>'Thứ 2 · Sáng · tiết 1'],
+  ['lesson'=>'Hóa học · 6B · Hoàng Dũng','from'=>'Chưa xếp','to'=>'Thứ 2 · Sáng · tiết 1'],
+  ['lesson'=>'Ngữ văn · 6B · Giáo viên kiểm tra giao diện tên dài','from'=>'Thứ 2 · Sáng · tiết 1','to'=>'Thứ 3 · Sáng · tiết 1']
+ ]];
+}
 if(isset($_GET['notice'])){
  $noticeType=in_array($_GET['notice'],['danger','warning','success','info'],true)?$_GET['notice']:'info';
  $noticeMessages=['danger'=>'Không thể thêm tiết: cặp tiết liền nhau chưa đủ. Chi tiết: dbl_'.str_repeat('31e406ce2fafd7dcd07a0d49d1f4a43e',5),'warning'=>'Cảnh báo: hãy kiểm tra tuần, buổi và lớp trước khi công bố.','success'=>'Đã lưu cấu hình kiểm tra đồng loạt.','info'=>'Thông tin: thay đổi chỉ được áp dụng sau khi xác nhận.'];
@@ -104,4 +111,5 @@ $view=str_replace([
  'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css'
 ],['/vendor/bootstrap.css','/vendor/bootstrap.js','/vendor/icons.css'],$view);
 eval($view);
+
 
