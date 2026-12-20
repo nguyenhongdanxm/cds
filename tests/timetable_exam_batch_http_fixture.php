@@ -7,6 +7,11 @@ $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$file=$fixture.'/state.jso
 if(is_file($file)){$saved=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);$GLOBALS['state']=$saved['data'];$GLOBALS['assignments']=$saved['assignments'];$GLOBALS['writes']=$saved['writes'];}
 else{
     [$GLOBALS['state'],$GLOBALS['assignments']]=batchFixture();
+    if(getenv('CDS_EXAM_BATCH_PREFIX')==='1'){
+        foreach($GLOBALS['assignments']as&$a)$a['id']='v20260909164041_'.$a['id'];unset($a);
+        $GLOBALS['state']['plans'][0]['manual_mode']=true;
+        $GLOBALS['state']['plans'][0]['manual_open_sessions']=['2|Sáng','5|Sáng'];
+    }
     if(getenv('CDS_EXAM_BATCH_LEGACY')==='1'){
         $GLOBALS['state']['plans'][0]['entries'][]=['activity_id'=>'published_legacy-group','subject'=>'HĐTN','teacher'=>'Dũng','classes'=>['7A','7B'],'day'=>3,'session'=>'Sáng','period'=>3,'source_published_week_id'=>'legacy-week'];
         $GLOBALS['state']['plans'][0]['unplaced'][]=['id'=>'old-pending','subject'=>'GDĐP','teacher'=>'Hà','classes'=>['8A'],'custom'=>'unchanged'];
