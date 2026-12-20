@@ -25,7 +25,9 @@ if(isset($assetPaths[$path])){
  header('Content-Type: '.$type);readfile($assetPaths[$path]);exit;
 }
 function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
-function show_flash(){}
+function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
+require_once __DIR__.'/support/load_functions.php';
+load_functions($root.'/chuyenmon/includes/functions.php',['show_flash']);
 function ttb_slot_key($day,$session,$period){return $day.'|'.$session.'|'.$period;}
 function ttb_apply_lesson_rules($activities,$data){return $activities;}
 function ttb_activities($assignments,$groups){return [];}
@@ -70,6 +72,11 @@ if(isset($_GET['exam'])){
  $data['exam_sessions']=[['id'=>str_repeat('a',64),'enabled'=>true,'subject'=>'Hóa học','day'=>2,'session'=>'Sáng','period_from'=>1,'period_to'=>2,'classes'=>['6A','6B']]];
 }
 $_SESSION=[];
+if(isset($_GET['notice'])){
+ $noticeType=in_array($_GET['notice'],['danger','warning','success','info'],true)?$_GET['notice']:'info';
+ $noticeMessages=['danger'=>'Không thể thêm tiết: cặp tiết liền nhau chưa đủ. Chi tiết: dbl_'.str_repeat('31e406ce2fafd7dcd07a0d49d1f4a43e',5),'warning'=>'Cảnh báo: hãy kiểm tra tuần, buổi và lớp trước khi công bố.','success'=>'Đã lưu cấu hình kiểm tra đồng loạt.','info'=>'Thông tin: thay đổi chỉ được áp dụng sau khi xác nhận.'];
+ $_SESSION['flash']=['type'=>$noticeType,'message'=>$noticeMessages[$noticeType]];
+}
 if($path==='/tkb_constraints.php'){
  $workspaceId='synthetic';$panel=(string)($_GET['panel']??'summary');
  $days=[2,3,4,5,6,7];$grades=['6','7','8','9','10','11','12'];
