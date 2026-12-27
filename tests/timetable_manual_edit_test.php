@@ -60,7 +60,7 @@ foreach(['class','teacher','room','fixed','limit','sequence']as $case){
     $d=$data;$a=$activities;$b=$before;$probe=$moved;
     if($case==='class')$probe=manualChange($before,'music_1',['day'=>3]);
     if($case==='teacher'){$b=manualChange($b,'outside_1',['teacher'=>'Cô Nhạc','day'=>6]);$probe=manualChange($b,'music_1',['day'=>6]);}
-    if($case==='room'){$d['room_assignments']=['music_1'=>'r','outside_1'=>'r'];$probe=manualChange($before,'music_1',['day'=>5]);}
+    if($case==='room'){$d['rooms']=[['id'=>'r','name'=>'Phòng mẫu']];$d['room_assignments']=['music_1'=>'r','outside_1'=>'r'];$probe=manualChange($before,'music_1',['day'=>5]);}
     if($case==='fixed'){foreach($a as &$rule)if($rule['id']==='music_1'){$rule['fixed_day']=2;$rule['fixed_session']='Sáng';$rule['fixed_period']=4;}unset($rule);}
     if($case==='limit'){$d['settings']['max_subject_class_daily']=1;$b=manualChange($before,'geo_1',['subject'=>'Âm nhạc']);$probe=manualChange($b,'music_1',['day'=>3,'period'=>3]);}
     if($case==='sequence'){$d['subject_sequences']=[['id'=>'s','scope'=>'class','value'=>'11B','subjects'=>['Âm nhạc','Địa lí']]];$a=ttb_apply_lesson_rules(ttb_activities($assignments,[]),$d);$b=$before;foreach($b as &$entry)foreach($a as $rule)if($rule['id']===$entry['activity_id'])$entry=array_replace($entry,['sequence_rules'=>$rule['sequence_rules']]);unset($entry);$probe=manualChange($b,'music_1',['day'=>6]);}
@@ -97,7 +97,7 @@ try{
         if($case==='old-pair')$fields=['action'=>'move','activity_id'=>'old-pair_1','day'=>2,'session'=>'Sáng','period'=>2];
         if($case==='class')$fields['day']=3;
         if($case==='teacher')$d['plans'][0]['entries']=manualChange($before,'outside_1',['teacher'=>'Cô Nhạc','day'=>6]);
-        if($case==='room'){$fields['day']=5;$d['room_assignments']=['music_1'=>'r','outside_1'=>'r'];}
+        if($case==='room'){$fields['day']=5;$d['rooms']=[['id'=>'r','name'=>'Phòng mẫu']];$d['room_assignments']=['music_1'=>'r','outside_1'=>'r'];}
         if($case==='fixed')$d['fixed_lessons']['music_1']=['day'=>2,'session'=>'Sáng','period'=>4];
         if($case==='busy'){$key='6|Sáng|4';$d['blocked'][hash('sha256','Cô Nhạc|'.$key)]=['key'=>$key];}
         if($case==='closed'){$d['plans'][0]['manual_mode']=true;$d['plans'][0]['manual_open_sessions']=['2|Sáng','3|Sáng','4|Sáng','5|Sáng'];}
