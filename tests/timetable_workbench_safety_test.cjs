@@ -37,3 +37,5 @@ assert.doesNotMatch(fs.readFileSync('assets/timetable-editor-controls.js','utf8'
 assert.doesNotMatch(fs.readFileSync('includes/timetable_workbench_entities.php', 'utf8'), /ttb_save|save_json|file_put_contents|\$_POST|method="post"/i, 'Entity navigation is read-only');
 console.log('PASS safety: preserved forms, storage/publication and AI apply; bounded exam changes, tools preference only and no automatic submission');
 
+
+for(const file of ['includes/timetable_editor_diagnostics.php','includes/timetable_editor_diagnostics_panel.php'])assert.doesNotMatch(fs.readFileSync(file,'utf8'),/ttb_save|save_json|file_put_contents|\\$_POST|method="post"/i,'Diagnostic explanation cannot write records');
