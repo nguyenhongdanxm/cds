@@ -11,6 +11,10 @@ if($healthEdit) {
     $known=array_column($medicines,'id');
     foreach(($healthEdit['medicines']??[]) as $item) if(!in_array($item['id'],$known,true)) {$item['quantity']=0;$medicines[]=$item;$known[]=$item['id'];}
 }
+$healthRecordDate=(string)($healthEdit['date']??($_GET['date']??date('Y-m-d')));
+$healthRecordDateCheck=DateTime::createFromFormat('!Y-m-d',$healthRecordDate);
+if(!$healthRecordDateCheck || $healthRecordDateCheck->format('Y-m-d')!==$healthRecordDate)$healthRecordDate=date('Y-m-d');
+$healthNewRecordUrl=BASE_URL.'noitru.php?'.http_build_query(['tab'=>'health','health_view'=>'record','date'=>$healthRecordDate]);
 $oldMedicineQty=[];
 foreach (($healthEdit['medicines']??[]) as $item) { $key=(string)($item['medicine_id']??$item['id']??''); $oldMedicineQty[$key]=($oldMedicineQty[$key]??0)+(int)($item['quantity']??0); }
 $classGroups = [];
@@ -56,6 +60,12 @@ foreach ($medicines as $medicine) {
   </nav>
 
 <?php if ($healthView === 'record'): ?>
+  <?php if($healthEdit): ?>
+    <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+      <span>Đang sửa hồ sơ đã lưu. Để ghi nhận cho học sinh khác, hãy mở biểu mẫu mới; thông tin chưa lưu sẽ không được giữ lại.</span>
+      <a class="btn btn-primary" id="healthNewRecord" href="<?= e($healthNewRecordUrl) ?>">Ghi nhận học sinh khác</a>
+    </div>
+  <?php endif; ?>
   <form method="post" class="health-record-layout" id="healthRecordForm">
     <input type="hidden" name="action" value="health_save"><input type="hidden" name="id" value="<?= e($healthEdit['id']??'') ?>">
     <section class="health-panel health-students">
@@ -79,7 +89,7 @@ foreach ($medicines as $medicine) {
     <section class="health-panel health-form-panel">
       <h5><i class="bi bi-stethoscope"></i> <?= $healthEdit?'Chỉnh sửa hồ sơ đã lưu':'Thông tin sức khỏe' ?></h5>
       <div class="row g-3">
-        <div class="col-md-6"><label class="form-label">Ngày ghi nhận</label><input class="form-control" type="date" name="date" value="<?= e($healthEdit['date']??date('Y-m-d')) ?>" required></div>
+        <div class="col-md-6"><label class="form-label">Ngày ghi nhận</label><input class="form-control" type="date" name="date" value="<?= e($healthRecordDate) ?>" required></div>
         <div class="col-md-6"><label class="form-label">Hình thức xử lý</label><select class="form-select" name="type" id="healthTreatmentType"><option value="medicine" <?= ($healthEdit['type']??'medicine')==='medicine'?'selected':'' ?>>Phát thuốc</option><option value="first_aid" <?= ($healthEdit['type']??'medicine')==='first_aid'?'selected':'' ?>>Theo dõi tại phòng y tế</option><option value="hospital" <?= ($healthEdit['type']??'medicine')==='hospital'?'selected':'' ?>>Vào viện</option><option value="family_pickup" <?= ($healthEdit['type']??'medicine')==='family_pickup'?'selected':'' ?>>Gia đình đón về</option></select></div>
         <div class="col-12"><label class="form-label">Chẩn đoán / Triệu chứng <span class="text-danger">*</span></label><textarea class="form-control" name="diagnosis" rows="3" placeholder="Nhập chẩn đoán bệnh hoặc triệu chứng..." required><?= e($healthEdit['diagnosis']??'') ?></textarea></div>
         <div class="col-12"><label class="form-label">Xử trí</label><input class="form-control" name="treatment" value="<?= e($healthEdit['treatment']??'') ?>" placeholder="Mô tả theo dõi, chuyển viện hoặc bàn giao..."></div>
@@ -92,7 +102,7 @@ foreach ($medicines as $medicine) {
         <div class="col-12"><label class="health-contact"><input class="form-check-input" type="checkbox" name="parent_contacted" value="1" <?= !empty($healthEdit['parent_contacted'])?'checked':'' ?>><i class="bi bi-telephone"></i><strong>Đã liên hệ phụ huynh</strong></label></div>
         <div class="col-12"><label class="form-label">Ghi chú thêm</label><textarea class="form-control" name="note" rows="3" placeholder="Ghi chú thêm (nếu có)..."><?= e($healthEdit['note']??'') ?></textarea></div>
       </div>
-      <div class="health-form-actions"><a class="btn btn-outline-secondary" href="<?= e(BASE_URL.'noitru.php?tab=health&health_view=record') ?>">Tạo hồ sơ mới</a><button class="btn btn-info text-white flex-grow-1" type="submit" <?= !$canEditCurrent?'disabled':'' ?>><i class="bi bi-floppy"></i> <?= $healthEdit?'Lưu chỉnh sửa':'Lưu thông tin' ?></button></div>
+      <div class="health-form-actions"><a class="btn btn-outline-secondary" href="<?= e($healthNewRecordUrl) ?>">Tạo hồ sơ mới</a><button class="btn btn-info text-white flex-grow-1" type="submit" <?= !$canEditCurrent?'disabled':'' ?>><i class="bi bi-floppy"></i> <?= $healthEdit?'Lưu chỉnh sửa':'Lưu thông tin' ?></button></div>
     </section>
   </form>
 
@@ -208,4 +218,5 @@ unset($classSummary);$report['classes']=array_values($report['classes']);
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="<?=e(BASE_URL)?>assets/noitru_health_qr.js?v=20261012-manual" defer></script>
+
 
