@@ -7,7 +7,10 @@ const old = file => cp.execFileSync('git', ['show', `${base}:${file}`], {encodin
 for (const [file, marker] of [['tkb_editor.php', '?><!-- CDS TKB editor deployment marker:'], ['tkb_xep.php', '?><!doctype html>'], ['tkb_constraints.php', '?><!doctype html>'], ['tkb_publish.php', '?><!doctype html>']]) {
   const before = old(file), after = fs.readFileSync(file, 'utf8');
   assert.ok(before.includes(marker) && after.includes(marker));
-  const controller = text => file==='tkb_editor.php' ? text.replace('if(count($list)>1&&!ttb_exam_group_allowed($data,$list)){','if(count($list)>1){') : text;
+  // Permit only the two reviewed manual pair-validation replacements; freeze every other controller byte.
+  const oldManualCheck = "$errors=array_values(array_unique(array_merge(ttb_validate_entries($copy['entries'],$activities),ttb_subject_constraint_errors($data,$copy['entries']))));if($errors)throw new RuntimeException($errors[0]);";
+  const newManualCheck = "$errors=ttb_manual_edit_errors($data,$activities,(array)$plan['entries'],(array)$copy['entries']);if($errors)throw new RuntimeException($errors[0]);$copy['errors']=array_values(array_unique(array_merge(ttb_validate_entries($copy['entries'],$activities,$data),ttb_subject_constraint_errors($data,$copy['entries']))));";
+  const controller = text => file==='tkb_editor.php' ? text.replace('if(count($list)>1&&!ttb_exam_group_allowed($data,$list)){','if(count($list)>1){') : file==='tkb_xep.php' ? text.split(newManualCheck).join(oldManualCheck) : text;
   assert.equal(controller(after.split(marker)[0]), controller(before.split(marker)[0]), `${file}: controllers and data operations must remain byte-for-byte unchanged`);
   const forms = text => text.match(/<form\b[\s\S]*?<\/form>/g) || [];
   assert.deepEqual(forms(after), forms(before), `${file}: existing form actions, hidden fields and submit behavior are unchanged`);
