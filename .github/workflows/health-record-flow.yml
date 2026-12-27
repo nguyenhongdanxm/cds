@@ -1,0 +1,27 @@
+name: Health record flow
+on:
+  pull_request:
+    paths:
+      - 'includes/noitru_health_record_save.php'
+      - 'includes/noitru_health_view.php'
+      - 'includes/noitru_health_history_filter.php'
+      - 'tests/health_record_flow_test.php'
+      - '.github/workflows/health-record-flow.yml'
+  workflow_dispatch:
+jobs:
+  record-flow:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, mbstring
+      - run: |
+          php -l includes/noitru_health_record_save.php
+          php -l includes/noitru_health_view.php
+          php -l tests/health_record_flow_test.php
+          php tests/health_record_flow_test.php

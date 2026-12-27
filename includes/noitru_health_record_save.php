@@ -42,11 +42,12 @@ try {
     foreach([NOITRU_MEDICINES,NOITRU_MEDICINE_TX,NOITRU_HEALTH] as $file)$healthSnapshots[$file]=load_json($file,[]);
     foreach($deltas as $id=>$delta)noitru_medicine_adjust($id,-$delta,$delta>0?'issue':'correction_return','Điều chỉnh hồ sơ y tế '.($healthId?:'mới'),$user['name']??'');
     $recordId=noitru_health_save(['id'=>$healthId,'student_id'=>$sid,'student_name'=>$student['name']??'','class_name'=>$student['class_name']??'','date'=>$date,'type'=>$type,'diagnosis'=>$diagnosis,'treatment'=>trim((string)($_POST['treatment']??'')),'medicines'=>$items,'parent_contacted'=>!empty($_POST['parent_contacted']),'note'=>trim((string)($_POST['note']??'')),'by'=>$user['name']??'']);
-    flash($healthId!==''?'Đã cập nhật hồ sơ và điều chỉnh chênh lệch thuốc.':'Đã lưu hồ sơ. Có thể tiếp tục sửa thông tin.');
-    $healthBack=BASE_URL.'noitru.php?tab=health&health_view=record&edit='.rawurlencode($recordId).'&date='.rawurlencode($date);
+    flash($healthId!==''?'Đã cập nhật hồ sơ và điều chỉnh chênh lệch thuốc. Hãy chọn học sinh để ghi nhận lượt mới.':'Đã lưu hồ sơ. Hãy chọn học sinh để ghi nhận lượt mới.');
+    $healthBack=BASE_URL.'noitru.php?tab=health&health_view=record&date='.rawurlencode($date);
 } catch(Throwable $ex){
     foreach($healthSnapshots as $file=>$rows)if(!save_json($file,$rows))error_log('Health rollback failed: '.$file);
     if($healthSnapshots && function_exists('cds_health_pending_mark'))cds_health_pending_mark();
     flash($ex->getMessage(),'danger');
 } finally {flock($healthLock,LOCK_UN);fclose($healthLock);}
 header('Location: '.$healthBack);exit;
+
