@@ -31,7 +31,7 @@ foreach(['class','teacher','room','fixed','busy','window','closed','sequence','l
     if($case==='fixed'){$d['fixed_lessons']['a_1']=['day'=>3,'session'=>'Sáng','period'=>4];$acts=ttb_apply_lesson_rules(ttb_activities($a,[]),$d);}
     if($case==='busy'){$key='2|Sáng|1';$d['blocked'][hash('sha256','An|'.$key)]=['key'=>$key];}
     if($case==='window'){$rows[0]['allowed_session']='Chiều';$expected='subject';}
-    if($case==='sequence'){$d['subject_sequences']=[['id'=>'s','scope'=>'school','subjects'=>['Văn','Toán']]];$acts=ttb_apply_lesson_rules(ttb_activities($a,[]),$d);foreach($rows as &$row)foreach($acts as $act)if($row['activity_id']===$act['id'])$row['sequence_rules']=$act['sequence_rules'];unset($row);$rows[1]['classes']=['6A'];}
+    if($case==='sequence'){$a[1]['class']='6A';$d['subject_sequences']=[['id'=>'s','scope'=>'school','subjects'=>['Văn','Toán']]];$acts=ttb_apply_lesson_rules(ttb_activities($a,[]),$d);foreach($rows as &$row)foreach($acts as $act)if($row['activity_id']===$act['id'])$row['sequence_rules']=$act['sequence_rules'];unset($row);$rows[1]['classes']=['6A'];}
     if($case==='limit'){$d['settings']['max_subject_class_session']=1;$rows[1]['subject']='Toán';$rows[1]['classes']=['6A'];$expected='subject';}
     $p=['entries'=>$rows,'unplaced'=>[],'errors'=>[]];if($case==='closed'){$p['manual_mode']=true;$p['manual_open_sessions']=['3|Sáng'];$expected='busy';}
     $m=tte_diagnostic_model($d,$p,$acts);$found=array_values(array_filter($m['issues'],fn($r)=>$r['kind']===$expected));
