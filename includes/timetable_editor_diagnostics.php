@@ -62,7 +62,7 @@ function tte_diagnostic_model(array $data,array $plan,array $activities):array {
     $issues=[];
     foreach(array_values(array_unique($live))as $message){
         $item=$contexts[$message]??['kind'=>'other','lessons'=>[],'advice'=>'Đối chiếu nội dung với Ràng buộc và phương án hiện tại. Nếu lỗi thiếu tiết, xem cả kho Tiết chưa sắp và Khối lượng; chưa có đủ thông tin để đề xuất vị trí cụ thể.','panel'=>'summary'];
-        $item['message']=$message;$item['id']='issue-'.substr(hash('sha256',$message),0,16);$item['lessons']=array_values($item['lessons']);$item['classes']=[];$item['teachers']=[];
+        $item['message']=preg_replace_callback('/ tại (\d+)(?:\|| · )(Sáng|Chiều)(?:\|| · )(\d+)$/u',static fn($m)=>' tại '.tte_diagnostic_slot(['day'=>(int)$m[1],'session'=>$m[2],'period'=>(int)$m[3]]),$message);$item['id']='issue-'.substr(hash('sha256',$message),0,16);$item['lessons']=array_values($item['lessons']);$item['classes']=[];$item['teachers']=[];
         foreach($item['lessons']as $row){$item['classes']=array_merge($item['classes'],(array)($row['classes']??[]));$item['teachers'][]=(string)($row['teacher']??'');}
         $item['classes']=array_values(array_unique($item['classes']));$item['teachers']=array_values(array_filter(array_unique($item['teachers'])));
         if($item['kind']==='pair'&&str_starts_with($message,'Cặp tiết liền nhau chưa đủ: '))$item['message']='Cặp tiết liền nhau chưa đủ: '.($item['lessons'][0]['subject']??'Môn học').' '.implode('+',$item['classes']);

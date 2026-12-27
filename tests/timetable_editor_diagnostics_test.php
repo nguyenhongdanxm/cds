@@ -36,6 +36,7 @@ foreach(['class','teacher','room','fixed','busy','window','closed','sequence','l
     $p=['entries'=>$rows,'unplaced'=>[],'errors'=>[]];if($case==='closed'){$p['manual_mode']=true;$p['manual_open_sessions']=['3|Sáng'];$expected='busy';}
     $m=tte_diagnostic_model($d,$p,$acts);$found=array_values(array_filter($m['issues'],fn($r)=>$r['kind']===$expected));
     check((bool)$found&&count($found[0]['lessons'])>=1&&$found[0]['advice']!==''&&$found[0]['panel']!=='','Explain '.$case.' with lessons and actionable configuration link');
+    if(in_array($case,['class','teacher','room'],true))check(str_contains($found[0]['message'],'Thứ 2 · Sáng · Tiết 1')&&!str_contains($found[0]['message'],'|Sáng|'),'Readable time in '.$case.' title');
 }
 // The real rendered panel escapes student/school-controlled text and contains only navigation controls.
 $editorDiagnostics=$model;$mode='class';$class='9A';$teacher='An';$diag=['missing_class'=>[],'missing_subject'=>[],'missing_teacher'=>[],'bottlenecks'=>[]];
