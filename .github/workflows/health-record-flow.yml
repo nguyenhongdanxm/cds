@@ -20,6 +20,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: dom, mbstring
+          coverage: none
       - run: |
           php -l includes/noitru_health_record_save.php
           php -l includes/noitru_health_view.php

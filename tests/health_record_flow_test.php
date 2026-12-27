@@ -73,7 +73,7 @@ file_put_contents($dir.'/transactions.json', '[]');
 $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error); check((bool)$socket, $error);
 $address = stream_socket_get_name($socket, false); fclose($socket);
 $env = getenv(); $env['HEALTH_TEST_DIR'] = $dir;
-$server = proc_open([PHP_BINARY,'-d','display_errors=1','-d','opcache.enable_cli=0','-d','opcache.jit=0','-S',$address,__FILE__], [0=>['pipe','r'],1=>['file',$dir.'/server.log','a'],2=>['file',$dir.'/server.log','a']], $pipes, __DIR__.'/..', $env);
+$server = proc_open([PHP_BINARY,'-d','display_errors=1','-d','opcache.enable_cli=0','-d','opcache.jit=0','-d','opcache.jit_buffer_size=0','-S',$address,__FILE__], [0=>['pipe','r'],1=>['file',$dir.'/server.log','a'],2=>['file',$dir.'/server.log','a']], $pipes, __DIR__.'/..', $env);
 check(is_resource($server), 'Test server starts'); fclose($pipes[0]);
 $base = 'http://'.$address;
 try {
