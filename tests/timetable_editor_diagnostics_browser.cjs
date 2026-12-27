@@ -48,7 +48,10 @@ const assert = require('node:assert/strict');
     await page.locator('.wb-diagnostic-cached summary').click();
     assert.match(await page.locator('.wb-diagnostic-cached').innerText(),/chưa tái hiện/);
     assert.equal(await page.locator('.wb-diagnostic-cached script').count(),0,'Cached warning is escaped');
-    await pair.getByRole('link',{name:'Xem lớp 6B',exact:true}).click();
+    fs.mkdirSync(path.join(__dirname,'../artifacts/timetable-workbench'),{recursive:true});
+    await page.screenshot({path:path.join(__dirname,'../artifacts/timetable-workbench/diagnostics-desktop.png'),fullPage:true});
+    await Promise.all([page.waitForURL(/class=6B/,{waitUntil:'load'}),pair.getByRole('link',{name:'Xem lớp 6B',exact:true}).click()]);
+    await page.locator('#sideDiagnostics').waitFor({state:'visible'});
     assert.match(page.url(),/class=6B/);assert.ok(await page.locator('#sideDiagnostics').isVisible(),'Class navigation reopens diagnostic panel');
     // Back to the two-error fixture for responsive checks and teacher navigation.
     await page.goto(base+'/tkb_editor.php?issues=1&mode=class&class=6A');
