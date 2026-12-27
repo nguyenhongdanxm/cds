@@ -11,6 +11,8 @@ on:
       - 'assets/timetable-workbench.*'
       - 'assets/timetable-editor-controls.js'
       - 'includes/timetable_editor_assist.php'
+      - 'includes/timetable_editor_diagnostics*'
+      - 'tests/timetable_editor_diagnostics*'
       - 'includes/timetable_workbench_entities.php'
       - 'tests/timetable_workbench*'
       - '.github/workflows/timetable-workbench.yml'
@@ -42,17 +44,19 @@ jobs:
           node --check assets/timetable-workbench.js
           node --check assets/timetable-editor-controls.js
           php -l includes/timetable_editor_assist.php
+          php -l includes/timetable_editor_diagnostics.php
+          php -l includes/timetable_editor_diagnostics_panel.php
+          php tests/timetable_editor_diagnostics_test.php
           php tests/timetable_exam_test.php
           node tests/timetable_exam_ui_test.cjs
           node tests/timetable_editor_ai_ui_test.cjs
       - run: npm install --no-save --package-lock=false playwright bootstrap@5.3.3 bootstrap-icons@1.11.3
       - run: npx playwright install --with-deps chromium
       - name: Real presentation on synthetic read-only fixture
-        run: node tests/timetable_workbench_browser.cjs
+        run: node tests/timetable_workbench_browser.cjs && node tests/timetable_editor_diagnostics_browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: timetable-workbench-preview
           path: artifacts/timetable-workbench/
           if-no-files-found: ignore
-

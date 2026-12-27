@@ -71,6 +71,19 @@ if(isset($_GET['exam'])){
  $plan['entries']=$entries;
  $data['exam_sessions']=[['id'=>str_repeat('a',64),'enabled'=>true,'subject'=>'Hóa học','day'=>2,'session'=>'Sáng','period_from'=>1,'period_to'=>2,'classes'=>['6A','6B']]];
 }
+// Load actual diagnostic validators while retaining the fixture's existing presentation stubs.
+$builder=$root.'/includes/timetable_builder.php';preg_match_all('/^function (ttb_\\w+)\\(/m',file_get_contents($builder),$diagnosticFunctions);
+load_functions($builder,array_values(array_diff($diagnosticFunctions[1],get_defined_functions()['user'])));
+if(isset($_GET['issues'])){
+    $entries=[
+        ['id'=>'pair-a','activity_id'=>'pair-a','pair_id'=>'pair-6B','subject'=>'Ngữ văn','classes'=>['6B'],'teacher'=>'Cô Văn','day'=>2,'session'=>'Sáng','period'=>1,'locked'=>false],
+        ['id'=>'pair-b','activity_id'=>'pair-b','pair_id'=>'pair-6B','subject'=>'Ngữ văn','classes'=>['6B'],'teacher'=>'Cô Văn','day'=>3,'session'=>'Sáng','period'=>1,'locked'=>false],
+        ['id'=>'music-a','activity_id'=>'music-a','subject'=>'Âm nhạc','classes'=>['11B'],'teacher'=>'Cô Nhạc','day'=>4,'session'=>'Sáng','period'=>4,'locked'=>false],
+        ['id'=>'music-b','activity_id'=>'music-b','subject'=>'Âm nhạc','classes'=>['11A'],'teacher'=>'Cô Nhạc','day'=>4,'session'=>'Sáng','period'=>4,'locked'=>false]
+    ];
+    $plan['entries']=$entries;$plan['errors']=['Cảnh báo lưu cũ <script>mau</script>'];
+    $diag['placed']=4;$diag['total']=6;$data['settings']['max_subject_class_daily']=4;$data['settings']['max_subject_class_session']=4;
+}
 $_SESSION=[];
 if(isset($_GET['exam_batch'])){
  $_SESSION['tte_exam_batch_preview']=['workspace'=>'synthetic','plan_id'=>'synthetic-plan','fingerprint'=>isset($_GET['stale'])?'stale':'synthetic-fingerprint','created_at'=>time(),'token'=>'synthetic-batch-token','class_count'=>2,'exam_count'=>4,'unplaced_before'=>2,'unplaced_after'=>0,'preserved'=>['HĐTN · 7A+7B · Giáo viên mẫu · Thứ 3 · Sáng · tiết 3','GDĐP · 9A · Giáo viên mẫu · Chưa xếp'],'changes'=>[
@@ -111,5 +124,3 @@ $view=str_replace([
  'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css'
 ],['/vendor/bootstrap.css','/vendor/bootstrap.js','/vendor/icons.css'],$view);
 eval($view);
-
-

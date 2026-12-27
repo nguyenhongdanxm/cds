@@ -81,6 +81,51 @@
   }
   side?.querySelectorAll('.side-tabs [data-side]').forEach(function (button) { button.addEventListener('click', syncSide); });
   syncSide(); syncPanelButtons();
+  // Open explanatory panels only on explicit navigation; never save timetable data.
+  document.querySelectorAll('[data-side-open]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var target = button.dataset.sideOpen;
+      if (target === 'diagnostics') {
+        var scopeFilter = document.getElementById('diagnosticScope');
+        if (scopeFilter) scopeFilter.checked = false;
+        var diagnosticSearch = document.getElementById('diagnosticSearch');
+        if (diagnosticSearch) diagnosticSearch.value = '';
+        var kindFilter = document.getElementById('diagnosticKind');
+        if (kindFilter) kindFilter.value = '';
+        filterDiagnostics();
+      }
+      side?.querySelector('.side-tabs [data-side="' + target + '"]')?.click();
+      if (target === 'diagnostics') document.getElementById('sideDiagnostics').scrollTop = 0;
+      document.getElementById(target === 'diagnostics' ? 'diagnosticsTitle' : 'unplacedSearch')?.focus({preventScroll: true});
+    });
+  });
+  var diagnostics = document.querySelector('.wb-diagnostics');
+  function filterDiagnostics() {
+    if (!diagnostics) return;
+    var query = normalize(document.getElementById('diagnosticSearch')?.value);
+    var kind = document.getElementById('diagnosticKind')?.value || '';
+    var scoped = Boolean(document.getElementById('diagnosticScope')?.checked);
+    var cards = diagnostics.querySelectorAll('[data-diagnostic-kind]'), count = 0;
+    cards.forEach(function (card) {
+      var classes = JSON.parse(card.dataset.diagnosticClasses || '[]');
+      var teachers = JSON.parse(card.dataset.diagnosticTeachers || '[]');
+      var inScope = diagnostics.dataset.diagnosticMode === 'class' ? classes.includes(diagnostics.dataset.diagnosticClass) : teachers.includes(diagnostics.dataset.diagnosticTeacher);
+      var visible = (!kind || card.dataset.diagnosticKind === kind) && (!query || normalize(card.textContent).includes(query)) && (!scoped || inScope);
+      card.hidden = !visible; if (visible) count++;
+    });
+    var result = document.getElementById('diagnosticResultCount');
+    if (result) result.textContent = count + ' / ' + cards.length + ' nhóm lỗi';
+    var noResults = document.getElementById('diagnosticEmpty');
+    if (noResults) noResults.hidden = count !== 0;
+  }
+  ['diagnosticSearch', 'diagnosticKind', 'diagnosticScope'].forEach(function (id) {
+    var input = document.getElementById(id);
+    input?.addEventListener(id === 'diagnosticSearch' ? 'input' : 'change', filterDiagnostics);
+  });
+  filterDiagnostics();
+  if (new URL(window.location.href).searchParams.get('diagnostics') === '1') {
+    side?.querySelector('.side-tabs [data-side="diagnostics"]')?.click();
+  }
   if (aiPanel) {
     var field = document.getElementById('editorAiCommand');
     var prompts = document.createElement('div'); prompts.className = 'wb-ai-prompts';
@@ -99,5 +144,3 @@
     aiPanel.insertBefore(prompts, document.getElementById('editorAiCommandForm'));
   }
 })();
-
-

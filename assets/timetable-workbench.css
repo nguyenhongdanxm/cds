@@ -277,3 +277,27 @@
 .ttb-workbench .pccm-toast-close:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 .ttb-editor-workbench .flash-host:not(:empty){z-index:11000}
 @media(max-width:640px){.ttb-workbench .pccm-toast{inset:10px 10px auto;width:calc(100vw - 20px);max-height:45dvh;padding:12px 10px;gap:8px;font-size:13px}}
+/* Inspectable counts and read-only explanations. */
+.ttb-editor-workbench .side-summary>a,.ttb-editor-workbench .side-summary>button{display:block;min-width:0;text-align:center;font:inherit;font-size:11px;line-height:1.35;background:#edf6f5;border:1px solid #bfd6d3;color:#254f52;border-radius:8px;padding:8px 4px;text-decoration:none;cursor:pointer}
+.ttb-editor-workbench .side-summary>a:hover,.ttb-editor-workbench .side-summary>button:hover{background:#dcefeb;border-color:#24757b}
+.ttb-editor-workbench .side-summary>a:focus-visible,.ttb-editor-workbench .side-summary>button:focus-visible,.wb-diagnostic-card summary:focus-visible{outline:3px solid #176db2;outline-offset:2px}
+.ttb-editor-workbench #diagnosticSummary{background:#fff2f1;border-color:#dfa8ad;color:#8c2439}
+.ttb-editor-workbench #diagnosticSummary strong{color:#98263d}
+.wb-diagnostics h3{font-size:16px;font-weight:800;margin:0 0 8px;color:#244e55}
+.wb-diagnostic-note{font-size:12px;color:#435f65;line-height:1.5;margin:0 0 12px}
+.wb-diagnostic-filters{display:grid;gap:6px;background:#f2f7f7;padding:9px;border:1px solid #d0dfdf;border-radius:8px;font-size:12px;margin-bottom:8px}
+.wb-diagnostic-filters label{margin:0}.wb-diagnostic-filters input[type=checkbox]{margin-right:5px}
+#diagnosticResultCount{font-size:12px;color:#52656a;margin:6px 0}
+.wb-diagnostic-card{border:1px solid #d9acb3;border-left:4px solid #ac3451;background:#fffafa;border-radius:9px;margin-bottom:10px;overflow-wrap:anywhere}
+.wb-diagnostic-card[hidden]{display:none!important}.wb-diagnostic-card summary{padding:10px;cursor:pointer;line-height:1.45;color:#7b2134;font-size:13px}
+.wb-diagnostic-type{display:inline-block;background:#f8e2e6;border-radius:4px;padding:1px 5px;margin:0 4px 4px 0;font-size:11px}
+.wb-diagnostic-card summary strong{font-weight:750}
+.wb-diagnostic-lessons{padding:0 12px 0 27px;margin:0 0 10px;font-size:12px;color:#344f55}
+.wb-diagnostic-lessons li+li{margin-top:7px}.wb-diagnostic-lock{display:inline-block;font-size:10px;background:#e5edef;color:#40565b;border-radius:4px;padding:1px 4px;margin-left:4px}
+.wb-diagnostic-advice{margin:8px;padding:9px;background:#eaf5f2;color:#1c514d;border:1px solid #c4dfd7;border-radius:6px;font-size:12px}
+.wb-diagnostic-advice p{margin:4px 0}.wb-diagnostic-advice small{display:block;line-height:1.4;color:#466461}
+.wb-diagnostic-links{display:flex;flex-wrap:wrap;gap:5px;padding:0 8px 10px}.wb-diagnostic-links .btn{font-size:11px;white-space:normal;text-align:left}
+.wb-diagnostic-cached{margin:12px 0;border:1px solid #cad8df;background:#f3f7fa;border-radius:7px;padding:9px;color:#385163;font-size:12px;overflow-wrap:anywhere}
+.wb-diagnostic-cached summary{cursor:pointer;font-weight:700}.wb-diagnostic-cached p{margin:7px 0}
+.wb-diagnostic-empty{font-size:12px;border:1px solid #c4dfd7;border-radius:7px;padding:10px;color:#245a4b;background:#f0f8f4}
+.wb-diagnostics .diag-group{font-size:12px;border-top:1px solid #d5e1e3;padding-top:8px}.wb-diagnostics .diag-group summary{font-weight:700;cursor:pointer}
