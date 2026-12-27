@@ -95,6 +95,7 @@
         filterDiagnostics();
       }
       side?.querySelector('.side-tabs [data-side="' + target + '"]')?.click();
+      if (target === 'diagnostics') document.getElementById('sideDiagnostics').scrollTop = 0;
       document.getElementById(target === 'diagnostics' ? 'diagnosticsTitle' : 'unplacedSearch')?.focus({preventScroll: true});
     });
   });
