@@ -1,0 +1,28 @@
+name: Timetable manual edit safety
+on:
+  pull_request:
+    paths:
+      - 'tkb_xep.php'
+      - 'includes/timetable_slot_validation.php'
+      - 'includes/timetable_builder.php'
+      - 'tests/timetable_manual_edit_test.php'
+      - '.github/workflows/timetable-manual-edit.yml'
+  workflow_dispatch:
+jobs:
+  manual-edit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring
+          coverage: none
+      - run: |
+          php -l tkb_xep.php
+          php -l includes/timetable_slot_validation.php
+          php -l tests/timetable_manual_edit_test.php
+          php tests/timetable_manual_edit_test.php
