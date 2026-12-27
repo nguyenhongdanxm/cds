@@ -73,7 +73,7 @@ file_put_contents($dir.'/transactions.json', '[]');
 $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error); check((bool)$socket, $error);
 $address = stream_socket_get_name($socket, false); fclose($socket);
 $env = getenv(); $env['HEALTH_TEST_DIR'] = $dir;
-$server = proc_open([PHP_BINARY,'-d','display_errors=1','-S',$address,__FILE__], [0=>['pipe','r'],1=>['file',$dir.'/server.log','a'],2=>['file',$dir.'/server.log','a']], $pipes, __DIR__.'/..', $env);
+$server = proc_open([PHP_BINARY,'-d','display_errors=1','-d','opcache.enable_cli=0','-d','opcache.jit=0','-S',$address,__FILE__], [0=>['pipe','r'],1=>['file',$dir.'/server.log','a'],2=>['file',$dir.'/server.log','a']], $pipes, __DIR__.'/..', $env);
 check(is_resource($server), 'Test server starts'); fclose($pipes[0]);
 $base = 'http://'.$address;
 try {
@@ -117,7 +117,8 @@ try {
     check(array_map('file_get_contents', [$dir.'/health.json',$dir.'/medicines.json',$dir.'/transactions.json']) === $before, 'Failed saves leave both records and stock unchanged');
     [$body] = request($base, $newPath.'&student_id=student-b');
     check(xpath($body)->query('//input[@name="student_id" and @value="student-b" and @checked and not(@disabled)]')->length === 1, 'QR preselection remains supported');
-    check(!preg_match('/PHP (Warning|Fatal|Notice|Deprecated)|Parse error/', file_get_contents($dir.'/server.log')), 'No runtime warnings');
+    $serverLog = file_get_contents($dir.'/server.log');
+    check(!preg_match('/PHP (Warning|Fatal|Notice|Deprecated)|Parse error/', $serverLog), 'No runtime warnings: '.$serverLog);
     echo "PASS health record HTTP flow: clear after create/edit, selectable next pupil, date retained, visible edit exit, separate records, stock deltas and rejected edits preserved.\n";
 } finally {
     proc_terminate($server); proc_close($server);
