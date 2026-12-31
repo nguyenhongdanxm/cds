@@ -16,7 +16,10 @@ require_once $root . '/includes/noitru_meal_month_export.php';
 if (is_file($root . '/includes/noitru_meal_overview.php')) require_once $root . '/includes/noitru_meal_overview.php';
 elseif (preg_match('/^function nt_meal_day_overview\(.*?^}\n/sm', (string)file_get_contents($root . '/noitru.php'), $match)) eval($match[0]);
 $bep = is_file($root . '/includes/noitru_bep_xlsx.php');
-if ($bep) require_once $root . '/includes/noitru_bep_xlsx.php';
+if ($bep) {
+    require_once $root . '/includes/noitru_bep_module.php';
+    require_once $root . '/includes/noitru_bep_xlsx.php';
+}
 
 $months = [];
 foreach (noitru_meal_report_rows(null, '2000-01-01', '2100-12-31') as $report) $months[substr((string)$report['date'], 0, 7)] = true;

@@ -143,7 +143,7 @@ function nt_settlement_build(string $month, string $date, array $eligible): arra
     usort($rows, static fn($left,$right) => csdl_compare_class_names($left['class'],$right['class']) ?: strnatcasecmp($left['name'],$right['name']));
     return [
         'month'=>$month, 'support_on'=>$date, 'school'=>cds_form_school_name(), 'place'=>cds_form_place(),
-        'school_year'=>defined('SCHOOL_YEAR') ? SCHOOL_YEAR : '', 'rows'=>$rows,
+        'school_year'=>ntb_school_year(), 'rows'=>$rows,
         'totals'=>nt_settlement_school_totals($rows), 'references'=>array_keys($references),
         'meal_hash'=>nt_settlement_meal_hash($context),
     ];
