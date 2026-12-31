@@ -13,6 +13,7 @@ function ntb_mode(): string
 function ntb_is_admin(): bool { return (string)(current_user()['role'] ?? '') === 'admin'; }
 function ntb_available(): bool
 {
+    if (!function_exists('current_user')) return false;
     return ntb_is_admin() || (ntb_mode() === 'on' && allowed_classes() === null && (string)(current_user()['role'] ?? '') !== 'viewer');
 }
 function ntb_mode_save(string $mode, string $actor): void
