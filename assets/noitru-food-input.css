@@ -1,0 +1,57 @@
+.nt-food-panel,
+.nt-food-panel > .card-body,
+.nt-food-filters > div {
+    min-width: 0;
+}
+.nt-food-filters select {
+    max-width: 100%;
+}
+.nt-food-tools {
+    background: #f7f8fc;
+    border: 1px solid #dce2ec;
+    border-radius: .75rem;
+    padding: .85rem 1rem;
+}
+.nt-food-tools summary {
+    cursor: pointer;
+}
+.nt-food-help {
+    color: #4a576b;
+}
+.nt-food-file {
+    width: min(100%, 23rem);
+}
+.nt-food-bulk-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .5rem;
+}
+.nt-food-bulk-fields label {
+    flex: 0 1 10rem;
+}
+.nt-food-table {
+    position: relative;
+    max-width: 100%;
+    border: 1px solid #dce2ec;
+    border-radius: .65rem;
+}
+.nt-food-table td {
+    overflow-wrap: anywhere;
+}
+.nt-food-table td:has([name$="[quantity]"]),
+.nt-food-table td:has([name$="[price]"]) {
+    min-width: 6rem;
+}
+.nt-food-select {
+    width: 2.25rem;
+    text-align: center;
+}
+.nt-food-table tr:has([data-food-pick]:checked) td {
+    --bs-table-bg: #f2f6ff;
+}
+.nt-food-table :focus-visible,
+.nt-food-tools summary:focus-visible {
+    outline: 2px solid #3d64a5;
+    outline-offset: 2px;
+}
