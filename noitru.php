@@ -1073,73 +1073,7 @@ if (in_array($tab, ['meals','meal_summary'], true) && in_array($_GET['export'] ?
 function nt_meal_label($v) {
     return ['yes'=>'Có','no'=>'Không','sick'=>'Bệnh','guest'=>'Khách'][$v] ?? $v;
 }
-function nt_meal_day_overview($date, array $students) {
-    $mealMap = noitru_meals_for_date($date);
-    $effectiveContext = noitru_meal_effective_student_context();
-    $reports = noitru_meal_reports_for_date($date);
-    $reportMap = [];
-    foreach ($reports as $report) $reportMap[($report['class_name'] ?? '') . '|' . ($report['meal'] ?? '')] = $report;
-    $classes = [];
-    foreach ($students as $student) {
-        $class = trim($student['class_name'] ?? '') ?: '(Chưa lớp)';
-        $classes[$class][] = $student;
-    }
-    uksort($classes, 'csdl_compare_class_names');
-    $result = ['classes'=>$classes, 'meals'=>[]];
-    foreach (['sang','trua','toi'] as $meal) {
-        $state = noitru_meal_state($date, $meal);
-        $info = ['state'=>$state['status'] ?? 'open', 'reported'=>[], 'missing'=>[], 'eat'=>0, 'absent'=>0, 'total'=>0, 'groups'=>[], 'absent_students'=>[]];
-        foreach ($classes as $class=>$classStudents) {
-            $report = $reportMap[$class . '|' . $meal] ?? null;
-            if (!$report) {
-                $info['missing'][] = $class;
-                continue;
-            }
-            $info['reported'][$class] = $report;
-            $reportStudents = !empty($report['student_snapshot']) && is_array($report['student_snapshot'])
-                ? $report['student_snapshot'] : $classStudents;
-            $rosterIds=array_fill_keys(array_column($reportStudents,'id'),true);foreach($classStudents as $member)if(!empty($member['class_history'])&&!isset($rosterIds[$member['id']]))$reportStudents[]=$member;
-            foreach ($reportStudents as $student) {
-                $studentId = (string)($student['id'] ?? '');
-                $effectiveStudent = $effectiveContext['students'][$studentId] ?? $student;
-                if (!$effectiveStudent || !noitru_student_is_active_on_date($effectiveStudent, $date)) continue;
-                if(!empty($effectiveStudent['class_history'])&&!csdl_student_in_class_on($effectiveStudent,$class,$date))continue;
-                $value = $mealMap[$studentId][$meal] ?? 'no';
-                $info['total']++;
-                if ($value !== 'yes') {
-                    $info['absent']++;
-                    $info['absent_students'][] = ['name'=>$student['name'] ?? '', 'class'=>$class, 'group'=>$student['meal_group'] ?? ''];
-                } else {
-                    $info['eat']++;
-                    $group = trim($student['meal_group'] ?? '') ?: '(Chưa mâm)';
-                    $info['groups'][$group] = ($info['groups'][$group] ?? 0) + 1;
-                }
-            }
-            /* Dùng đúng cùng nguồn đếm với Gạo và Excel, kể cả sau khi mở/sửa/chốt lại. */
-            $effective = noitru_meal_report_effective_counts($report, $date, $meal, $mealMap);
-            $actualTotal = 0;
-            $actualEat = 0;
-            foreach ($reportStudents as $student) {
-                $studentId = (string)($student['id'] ?? '');
-                $effectiveStudent = $effectiveContext['students'][$studentId] ?? $student;
-                if (!$effectiveStudent || !noitru_student_is_active_on_date($effectiveStudent, $date)) continue;
-                $actualTotal++;
-                if (($mealMap[$studentId][$meal] ?? '') === 'yes') $actualEat++;
-            }
-            $info['total'] += $effective['total'] - $actualTotal;
-            $info['eat'] += $effective['eat'] - $actualEat;
-            $info['absent'] += $effective['absent'] - ($actualTotal - $actualEat);
-        }
-        if ($info['state'] === 'off') {
-            $info['eat'] = 0;
-            $info['absent'] = $info['total'];
-            $info['groups'] = [];
-        }
-        ksort($info['groups'], SORT_NATURAL);
-        $result['meals'][$meal] = $info;
-    }
-    return $result;
-}
+require_once __DIR__ . '/includes/noitru_meal_overview.php';
 function nt_att_label($v) {
     return ['present'=>'Có mặt','absent'=>'Vắng','late'=>'Muộn','excused'=>'Có phép'][$v] ?? $v;
 }
@@ -1687,7 +1621,7 @@ form[method="post"]:not(#dutyReportForm):not(#dutySwapRequestForm){display:none!
       <?php foreach ($mealClasses as $classKey=>$students): ?><a class="<?= $className===$classKey?'active':'' ?>" href="<?= e(BASE_URL.'noitru.php?'.http_build_query(['tab'=>'meals','date'=>$date,'class'=>$classKey,'meal'=>$meal])) ?>"><?= e($classKey) ?> (<?= count($students) ?>)</a><?php endforeach; ?>
     </div>
     <div class="meal-tabs">
-      <?php foreach ($mealLabels as $mealKey=>$label): $tabDate=(!isset($_GET['date'])&&!in_array($mealKey,['all','sang'],true))?date('Y-m-d'):$date;
+      <?php foreach ($mealLabels as $mealKey=>$label): $tabDate=(!isset($_GET['date'])&&!in_array($mealKey,['all','sang'],true)&&noitru_meal_lock_day(noitru_meal_settings(),$mealKey)==='same')?date('Y-m-d'):$date;
         if ($mealKey==='all') { $tabStates=[]; foreach (['sang','trua','toi'] as $mk) $tabStates[]=noitru_meal_state($tabDate,$mk)['status']??'open'; $state=count(array_filter($tabStates,fn($s)=>$s==='locked'))===3?'locked':'open'; }
         else $state=noitru_meal_state($tabDate,$mealKey)['status']??'open'; ?>
         <a class="<?= $meal===$mealKey?'active':'' ?>" href="<?= e(BASE_URL.'noitru.php?'.http_build_query(['tab'=>'meals','date'=>$tabDate,'class'=>$className,'meal'=>$mealKey])) ?>"><i class="bi <?= $mealKey==='all'?'bi-calendar-check':($mealKey==='sang'?'bi-sunrise':($mealKey==='trua'?'bi-sun':'bi-moon-stars')) ?>"></i> <?= e($label) ?><?= $state==='locked'?' · Đã chốt':($state==='off'?' · Nghỉ':'') ?></a>
@@ -1816,7 +1750,7 @@ form[method="post"]:not(#dutyReportForm):not(#dutySwapRequestForm){display:none!
     <div class="row g-3">
       <?php foreach ($mealLabels as $mealKey=>$label): ?><div class="col-12 col-md-4"><div class="border rounded-3 p-3 h-100"><h6><?= e($label) ?></h6>
         <label class="form-label">Giờ khóa báo ăn</label><input class="form-control mb-2" type="time" name="<?= e($mealKey) ?>_lock_time" value="<?= e($mealSettings[$mealKey.'_lock_time']??'') ?>" required>
-        <div class="form-text mb-2"><?= $mealKey==='sang'?'Áp dụng vào ngày hôm trước ngày ăn.':'Áp dụng trong chính ngày ăn.' ?></div>
+        <?php $lockDay = noitru_meal_lock_day($mealSettings, $mealKey); ?><label class="form-label" for="mealLockDay-<?= e($mealKey) ?>">Ngày áp dụng giờ khóa</label><select class="form-select mb-2" id="mealLockDay-<?= e($mealKey) ?>" name="<?= e($mealKey) ?>_lock_day"><option value="same" <?= $lockDay==='same'?'selected':'' ?>>Trong ngày ăn</option><option value="previous" <?= $lockDay==='previous'?'selected':'' ?>>Ngày hôm trước</option></select>
         <label class="form-label">Gam gạo / 1 học sinh</label><input class="form-control" type="number" min="0" step="1" name="<?= e($mealKey) ?>_grams" value="<?= e($rice['settings'][$mealKey.'_grams']??0) ?>">
       </div></div><?php endforeach; ?>
     </div>
@@ -1824,7 +1758,7 @@ form[method="post"]:not(#dutyReportForm):not(#dutySwapRequestForm){display:none!
   </form></details><?php endif; ?>
   <?php foreach ($overview['meals'] as $mealKey=>$info): ?>
     <section class="meal-summary-card" id="mealCard-<?= e($mealKey) ?>" data-meal-label="<?= e($mealLabels[$mealKey]) ?>" data-date="<?= e(date('d/m/Y',strtotime($date))) ?>" data-total="<?= $info['total'] ?>" data-eat="<?= $info['eat'] ?>" data-absent="<?= $info['absent'] ?>" data-classes="<?= e(implode(', ',array_keys($info['reported']))) ?>">
-      <div class="meal-summary-head"><div><h5 class="mb-1"><i class="bi bi-fork-knife text-primary"></i> <?= e($mealLabels[$mealKey]) ?></h5><span class="small text-muted">Khóa <?= e($mealSettings[$mealKey.'_lock_time']??'') ?><?= $mealKey==='sang'?' hôm trước':'' ?></span></div>
+      <div class="meal-summary-head"><div><h5 class="mb-1"><i class="bi bi-fork-knife text-primary"></i> <?= e($mealLabels[$mealKey]) ?></h5><span class="small text-muted">Khóa <?= e($mealSettings[$mealKey.'_lock_time']??'') ?><?= noitru_meal_lock_day($mealSettings,$mealKey)==='previous'?' hôm trước':'' ?></span></div>
         <?php if (allowed_classes()===null && $canEditCurrent): ?><div class="meal-state-actions">
           <?php if ($info['state']!=='off'): ?><form method="post" onsubmit="return confirm('Thông báo nghỉ <?= e(mb_strtolower($mealLabels[$mealKey],'UTF-8')) ?>? Số suất chuẩn bị sẽ về 0.')"><input type="hidden" name="action" value="meal_state"><input type="hidden" name="date" value="<?= e($date) ?>"><input type="hidden" name="meal" value="<?= e($mealKey) ?>"><input type="hidden" name="status" value="off"><button class="btn btn-outline-danger btn-sm"><i class="bi bi-calendar-x"></i> Nghỉ</button></form><?php endif; ?>
           <button class="btn btn-outline-secondary btn-sm" type="button" onclick="downloadMealImage('<?= e($mealKey) ?>')"><i class="bi bi-image"></i> Xuất ảnh</button>
