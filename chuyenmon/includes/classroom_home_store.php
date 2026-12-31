@@ -103,7 +103,7 @@ function cmhome_meal_summary(string $className,array $studentIds,string $month):
         $lock=(string)($mealSettings[$meal.'_lock_time']??['sang'=>'20:00','trua'=>'09:00','toi'=>'15:00'][$meal]);
         if(!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',$lock))return false;
         $day=DateTimeImmutable::createFromFormat('!Y-m-d',$date,$timezone);if(!$day)return false;
-        if($meal==='sang')$day=$day->modify('-1 day');
+        if(($mealSettings[$meal.'_lock_day']??($meal==='sang'?'previous':'same'))==='previous')$day=$day->modify('-1 day');
         [$hour,$minute]=array_map('intval',explode(':',$lock));return $now>=$day->setTime($hour,$minute);
     };
     $locked=[];
