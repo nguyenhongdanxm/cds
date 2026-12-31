@@ -423,6 +423,12 @@ function noitru_meal_reports_save_unlocked(array $data) {
 function noitru_meal_settings() {
     return noitru_meal_report_meta()['settings'];
 }
+/** Mặc định giữ nguyên: bữa sáng khóa từ hôm trước, bữa trưa và tối khóa trong ngày ăn. */
+function noitru_meal_lock_day(array $settings, string $meal): string {
+    $day = $settings[$meal . '_lock_day'] ?? null;
+    if (in_array($day, ['same', 'previous'], true)) return $day;
+    return $meal === 'sang' ? 'previous' : 'same';
+}
 function noitru_meal_settings_save(array $settings) {
     return noitru_meal_write(static function () use ($settings) {
         return noitru_meal_settings_save_unlocked($settings);
@@ -433,6 +439,8 @@ function noitru_meal_settings_save_unlocked(array $settings) {
     foreach (['sang','trua','toi'] as $meal) {
         $value = trim($settings[$meal . '_lock_time'] ?? '');
         if (preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value)) $data['settings'][$meal . '_lock_time'] = $value;
+        $day = $settings[$meal . '_lock_day'] ?? null;
+        if (in_array($day, ['same', 'previous'], true)) $data['settings'][$meal . '_lock_day'] = $day;
     }
     return noitru_meal_reports_mutate(null, $data);
 }
@@ -483,7 +491,7 @@ function noitru_meal_state($date, $meal) {
     if (!$mealDate || !in_array($meal, ['sang','trua','toi'], true) || !preg_match('/^(?:[01]\\d|2[0-3]):[0-5]\\d$/', (string)$lockTime)) {
         return ['date'=>$date, 'meal'=>$meal, 'status'=>'open', 'deadline'=>''];
     }
-    $lockDate = $meal === 'sang' ? $mealDate->modify('-1 day') : $mealDate;
+    $lockDate = noitru_meal_lock_day($settings, $meal) === 'previous' ? $mealDate->modify('-1 day') : $mealDate;
     [$hour,$minute] = array_map('intval', explode(':', (string)$lockTime));
     $deadline = $lockDate->setTime($hour, $minute, 0);
     $now = new DateTimeImmutable('now', $timezone);
