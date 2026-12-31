@@ -1,0 +1,24 @@
+name: Meal dossier add-on
+on:
+  pull_request:
+    paths:
+      - 'noitru_bep.php'
+      - 'includes/noitru_*.php'
+      - 'tests/noitru_bep_test.php'
+      - '.github/workflows/noitru-bep.yml'
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_mysql, zip
+      - run: |
+          for file in noitru.php noitru_bep.php includes/noitru_*.php tools/noitru_meal_totals.php; do php -l "$file" >/dev/null || exit 1; done
+          php tests/noitru_bep_test.php
