@@ -8,12 +8,12 @@ $staff=[['id'=>'s1','name'=>'GV giả lập','to_chuyen_mon'=>'Tổ A'],['id'=>'
 $users=[['id'=>'u1','name'=>'Cá nhân','active'=>true],['id'=>'u2','name'=>'Thẩm định','active'=>true],['id'=>'u3','name'=>'Phê duyệt','active'=>true],['id'=>'admin','name'=>'Quản trị','role'=>'admin','active'=>true]];
 $self=$users[0];$reviewer=$users[1];$approver=$users[2];$admin=$users[3];$viewer=['id'=>'viewer','role'=>'viewer'];$outsider=['id'=>'other'];
 $cfg=se_defaults();$input=['config_complete'=>1,'revision'=>0,'decision'=>'Quyết định giả lập 01, dùng kiểm thử','effective'=>'2026-07-01','activate'=>1,'assignments'=>['s1'=>['user_id'=>'u1','reviewer'=>'u2','approver'=>'u3'],'s2'=>[]]];
-$cfg=se_configure($cfg,$admin,$input,$staff,$users);ok($cfg['template']['active'],'Activated version');ok(!se_version($cfg,'2026-06')['active'],'Future effective rules cannot activate earlier month');
-denied(fn()=>se_configure($cfg,$self,$input,$staff,$users),'nonadmin config');
-$bad=$input;$bad['revision']=1;$bad['assignments']['s1']['approver']='u1';denied(fn()=>se_configure($cfg,$admin,$bad,$staff,$users),'self approval mapping');
-$bad['assignments']['s1']['approver']='u3';$bad['assignments']['s2']['user_id']='u1';denied(fn()=>se_configure($cfg,$admin,$bad,$staff,$users),'duplicate identity');
-$bad=$input;$bad['revision']=1;$bad['max']['regular']['A1']=11;denied(fn()=>se_configure($cfg,$admin,$bad,$staff,$users),'30/70 enforced');
-$bad=$input;$bad['revision']=1;$bad['decision']='';denied(fn()=>se_configure($cfg,$admin,$bad,$staff,$users),'official basis required');
+$cfg=se_configure_assignments(se_configure($cfg,$admin,$input),$admin,['revision'=>1]+$input,$staff,$users);ok($cfg['template']['active'],'Activated version');ok(!se_version($cfg,'2026-06')['active'],'Future effective rules cannot activate earlier month');
+denied(fn()=>se_configure($cfg,$self,['revision'=>2]+$input),'nonadmin config');denied(fn()=>se_configure_assignments($cfg,$self,['revision'=>2]+$input,$staff,$users),'nonadmin assignments');
+$bad=$input;$bad['revision']=2;$bad['assignments']['s1']['approver']='u1';denied(fn()=>se_configure_assignments($cfg,$admin,$bad,$staff,$users),'self approval mapping');
+$bad['assignments']['s1']['approver']='u3';$bad['assignments']['s2']['user_id']='u1';denied(fn()=>se_configure_assignments($cfg,$admin,$bad,$staff,$users),'duplicate identity');
+$bad=$input;$bad['revision']=2;$bad['criteria']['regular']=$cfg['template']['profiles']['regular'];$bad['criteria']['regular'][0]['max']=11;denied(fn()=>se_configure($cfg,$admin,$bad),'30/70 enforced');
+$bad=$input;$bad['revision']=2;$bad['decision']='';denied(fn()=>se_configure($cfg,$admin,$bad),'official basis required');
 $r=se_blank($staff[0],'2026-11',$cfg);ok($r['criteria_version']['id']===$cfg['template']['id'],'Version snapshot');ok(se_total([],$r['criteria'])===null,'Missing is not zero');
 $add=['revision'=>0,'title'=>'Báo cáo','product'=>'Báo cáo tháng','quality'=>'Đủ nội dung được giao','due'=>'2026-11-20','weight'=>2];
 $r=se_transition($r,$self,'task_add',$add);$task=array_key_first($r['tasks']);ok(!$r['tasks'][$task]['assigned'],'Self task is proposal');
