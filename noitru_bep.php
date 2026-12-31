@@ -175,7 +175,7 @@ $export = is_string($_GET['export'] ?? null) ? $_GET['export'] : '';
 if ($export !== '') {
     $actor = (string)($user['name'] ?? '');
     $month = $monthOf($_GET['month'] ?? null);
-    $schoolYear = defined('SCHOOL_YEAR') ? SCHOOL_YEAR : '';
+    $schoolYear = ntb_school_year();
     require_once __DIR__ . '/includes/noitru_bep_xlsx.php';
     $run(static function () use ($tab, $export, $month, $date, $actor, $schoolYear): void {
         if ($tab === 'food_stock' && $export === 'food_input_template') {
