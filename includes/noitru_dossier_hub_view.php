@@ -52,7 +52,7 @@ $mealLabels = ['sang'=>'Sáng', 'trua'=>'Trưa', 'toi'=>'Tối'];
   <div class="nt-dossier-heading">
     <div>
       <h4 id="ntDossierTitle">Hồ sơ bữa ăn</h4>
-      <p>Tháng <?= e($monthLabel) ?> <span aria-hidden="true">·</span> Năm học <?= e(SCHOOL_YEAR) ?></p>
+      <p>Tháng <?= e($monthLabel) ?> <span aria-hidden="true">·</span> Năm học <?= e(ntb_school_year()) ?></p>
     </div>
     <form method="get" class="nt-dossier-period">
       <input type="hidden" name="tab" value="meal_dossier">

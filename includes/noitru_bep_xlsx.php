@@ -465,7 +465,7 @@ function ntb_build_meal_month_xlsx(array $students, string $month, string $type,
         if ($teacherName === '' && $teacherId !== '') $teacherName = $teachersById[$teacherId] ?? '';
         $homeroomTeachers[$className] = $teacherName;
     }
-    $schoolYear = defined('SCHOOL_YEAR') ? str_replace('–', '-', SCHOOL_YEAR) : (date('Y') . '-' . (date('Y') + 1));
+    $schoolYear = str_replace('–', '-', ntb_school_year()) ?: (date('Y') . '-' . (date('Y') + 1));
     $sheetNames = ['Toàn trường'];
     $usedNames = [];
     $usedNames[mb_strtolower('Toàn trường','UTF-8')] = true;

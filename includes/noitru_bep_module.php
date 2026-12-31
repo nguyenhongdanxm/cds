@@ -6,6 +6,12 @@ require_once __DIR__ . '/database.php';
 
 function ntb_state_file(): string { return DATA_PATH . '/noitru/bep_module.json'; }
 /** admin: chỉ quản trị dùng thử (mặc định); on: mở cho người có quyền Bữa ăn, Gạo, Thực đơn, Y tế sẵn có. */
+/** Năm học hiện hành trong danh mục CSDL; chưa có thì dùng cài đặt chung. */
+function ntb_school_year(): string
+{
+    $label = function_exists('csdl_year_current') ? trim((string)(csdl_year_current()['label'] ?? '')) : '';
+    return $label !== '' ? $label : (defined('SCHOOL_YEAR') ? (string)SCHOOL_YEAR : '');
+}
 function ntb_mode(): string
 {
     return (load_json(ntb_state_file(), [])['mode'] ?? '') === 'on' ? 'on' : 'admin';
